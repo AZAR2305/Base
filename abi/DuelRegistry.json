@@ -1,0 +1,713 @@
+[
+  {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "duels_",
+        "type": "address",
+        "internalType": "contract IndexDuel"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "MAX_PAGE_SIZE",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MAX_SCAN",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "duels",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IndexDuel"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getDuel",
+    "inputs": [
+      {
+        "name": "id",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "v",
+        "type": "tuple",
+        "internalType": "struct DuelRegistry.DuelView",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "duel",
+            "type": "tuple",
+            "internalType": "struct IndexDuel.Duel",
+            "components": [
+              {
+                "name": "creator",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "createdAt",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "status",
+                "type": "uint8",
+                "internalType": "enum IndexDuel.Status"
+              },
+              {
+                "name": "feeBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "opponent",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "joinDeadline",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "winner",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "startTime",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "endTime",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "duration",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "stake",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "creatorReturn",
+                "type": "int128",
+                "internalType": "int128"
+              },
+              {
+                "name": "opponentReturn",
+                "type": "int128",
+                "internalType": "int128"
+              }
+            ]
+          },
+          {
+            "name": "creatorPositions",
+            "type": "tuple[]",
+            "internalType": "struct Position[]",
+            "components": [
+              {
+                "name": "token",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "weightBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "startPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "endPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              }
+            ]
+          },
+          {
+            "name": "opponentPositions",
+            "type": "tuple[]",
+            "internalType": "struct Position[]",
+            "components": [
+              {
+                "name": "token",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "weightBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "startPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "endPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getDuels",
+    "inputs": [
+      {
+        "name": "cursor",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "size",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "page",
+        "type": "tuple[]",
+        "internalType": "struct DuelRegistry.DuelView[]",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "duel",
+            "type": "tuple",
+            "internalType": "struct IndexDuel.Duel",
+            "components": [
+              {
+                "name": "creator",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "createdAt",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "status",
+                "type": "uint8",
+                "internalType": "enum IndexDuel.Status"
+              },
+              {
+                "name": "feeBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "opponent",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "joinDeadline",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "winner",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "startTime",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "endTime",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "duration",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "stake",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "creatorReturn",
+                "type": "int128",
+                "internalType": "int128"
+              },
+              {
+                "name": "opponentReturn",
+                "type": "int128",
+                "internalType": "int128"
+              }
+            ]
+          },
+          {
+            "name": "creatorPositions",
+            "type": "tuple[]",
+            "internalType": "struct Position[]",
+            "components": [
+              {
+                "name": "token",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "weightBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "startPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "endPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              }
+            ]
+          },
+          {
+            "name": "opponentPositions",
+            "type": "tuple[]",
+            "internalType": "struct Position[]",
+            "components": [
+              {
+                "name": "token",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "weightBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "startPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "endPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "nextCursor",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getDuelsByStatus",
+    "inputs": [
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum IndexDuel.Status"
+      },
+      {
+        "name": "cursor",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "size",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "page",
+        "type": "tuple[]",
+        "internalType": "struct DuelRegistry.DuelView[]",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "duel",
+            "type": "tuple",
+            "internalType": "struct IndexDuel.Duel",
+            "components": [
+              {
+                "name": "creator",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "createdAt",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "status",
+                "type": "uint8",
+                "internalType": "enum IndexDuel.Status"
+              },
+              {
+                "name": "feeBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "opponent",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "joinDeadline",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "winner",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "startTime",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "endTime",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "duration",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "stake",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "creatorReturn",
+                "type": "int128",
+                "internalType": "int128"
+              },
+              {
+                "name": "opponentReturn",
+                "type": "int128",
+                "internalType": "int128"
+              }
+            ]
+          },
+          {
+            "name": "creatorPositions",
+            "type": "tuple[]",
+            "internalType": "struct Position[]",
+            "components": [
+              {
+                "name": "token",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "weightBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "startPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "endPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              }
+            ]
+          },
+          {
+            "name": "opponentPositions",
+            "type": "tuple[]",
+            "internalType": "struct Position[]",
+            "components": [
+              {
+                "name": "token",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "weightBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "startPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "endPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "nextCursor",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getPlayerDuels",
+    "inputs": [
+      {
+        "name": "player",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "size",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "page",
+        "type": "tuple[]",
+        "internalType": "struct DuelRegistry.DuelView[]",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "duel",
+            "type": "tuple",
+            "internalType": "struct IndexDuel.Duel",
+            "components": [
+              {
+                "name": "creator",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "createdAt",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "status",
+                "type": "uint8",
+                "internalType": "enum IndexDuel.Status"
+              },
+              {
+                "name": "feeBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "opponent",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "joinDeadline",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "winner",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "startTime",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "endTime",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "duration",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "stake",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "creatorReturn",
+                "type": "int128",
+                "internalType": "int128"
+              },
+              {
+                "name": "opponentReturn",
+                "type": "int128",
+                "internalType": "int128"
+              }
+            ]
+          },
+          {
+            "name": "creatorPositions",
+            "type": "tuple[]",
+            "internalType": "struct Position[]",
+            "components": [
+              {
+                "name": "token",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "weightBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "startPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "endPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              }
+            ]
+          },
+          {
+            "name": "opponentPositions",
+            "type": "tuple[]",
+            "internalType": "struct Position[]",
+            "components": [
+              {
+                "name": "token",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "weightBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "startPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "endPrice",
+                "type": "uint256",
+                "internalType": "uint256"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "total",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "totalDuels",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  }
+]
