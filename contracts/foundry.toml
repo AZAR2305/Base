@@ -28,3 +28,7 @@ base = { key = "${BASESCAN_API_KEY}", chain = 8453 }
 
 [fmt]
 line_length = 110
+
+[lint]
+# Duels are time-boxed by design; second-level validator skew is irrelevant at hour/day durations.
+exclude_lints = ["block-timestamp"]
