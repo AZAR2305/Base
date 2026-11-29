@@ -67,7 +67,7 @@ export async function getAssets(force = false): Promise<Asset[]> {
   const meta = await getCatalog().catch(() => null);
   const assets: Asset[] = tokens.map((token, i) => {
     const a = infos[i];
-    // Real B20s match by address; testnet mocks match by symbol.
+    // Asset ids are real B20 addresses on every network; symbol is a fallback for unlisted metadata.
     const rec = meta?.byAddress.get(token.toLowerCase()) ?? meta?.bySymbol.get(a.symbol);
     return {
       symbol: a.symbol,

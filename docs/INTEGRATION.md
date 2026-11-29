@@ -155,7 +155,7 @@ stale. If `ADMIN_API_TOKEN` is set, it requires `Authorization: Bearer <token>`.
 `settleDuel` from the user's wallet in the UI. This route is mainly for testing.
 
 ### `GET /api/health`, `GET /api/keeper`
-These report liveness, the indexer cursor, and keeper and mirror status.
+These report liveness, the indexer cursor, and keeper and NAV relayer status.
 
 ## Getting the duel id after `createDuel`
 
