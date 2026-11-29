@@ -5,7 +5,10 @@
   "description": "StockDuel Solidity contracts (Foundry)",
   "scripts": {
     "build": "forge build",
-    "test": "forge test -vv"
+    "test": "forge test -vv",
+    "deploy:local": "forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast",
+    "deploy:sepolia": "forge script script/Deploy.s.sol --rpc-url base_sepolia --broadcast --verify",
+    "deploy:base": "forge script script/Deploy.s.sol --rpc-url base --broadcast --verify"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.1.0"
