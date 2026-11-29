@@ -161,6 +161,20 @@ async function indexRange(fromBlock: bigint, toBlock: bigint): Promise<void> {
   if (state.activity.length > MAX_ACTIVITY) state.activity = state.activity.slice(-MAX_ACTIVITY);
 }
 
+/**
+ * Current eth_getLogs block span. Starts at LOG_CHUNK_SIZE and shrinks automatically when the RPC
+ * reports a lower cap (e.g. the public Base Sepolia endpoint: "eth_getLogs is limited to a 200 range").
+ */
+let chunkSize = config.logChunkSize;
+
+/** If `err` is a provider block-range limit, return the limit it states. */
+function rangeLimit(err: unknown): bigint | null {
+  const text = err instanceof Error ? `${err.message} ${(err as { details?: string }).details ?? ''}` : String(err);
+  const m = /limited to a (\d+)\s*(?:block)?\s*range|block range (?:is )?(?:too large|exceeds)[^\d]*(\d+)|max(?:imum)? block range[^\d]*(\d+)/i.exec(text);
+  const n = m && (m[1] ?? m[2] ?? m[3]);
+  return n ? BigInt(n) : null;
+}
+
 /** Catch up to the chain head. Safe to call concurrently (re-entrant calls no-op). */
 export async function sync(): Promise<void> {
   if (running) return;
@@ -169,8 +183,18 @@ export async function sync(): Promise<void> {
     const head = await publicClient.getBlockNumber();
     let from = BigInt(state.lastBlock + 1);
     while (from <= head) {
-      const to = from + config.logChunkSize - 1n > head ? head : from + config.logChunkSize - 1n;
-      await indexRange(from, to);
+      const to = from + chunkSize - 1n > head ? head : from + chunkSize - 1n;
+      try {
+        await indexRange(from, to);
+      } catch (err) {
+        const limit = rangeLimit(err);
+        if (limit !== null && limit > 0n && limit < chunkSize) {
+          console.log(`[indexer] RPC caps eth_getLogs at ${limit} blocks — shrinking chunk from ${chunkSize}`);
+          chunkSize = limit;
+          continue; // retry the same `from` with the smaller window
+        }
+        throw err;
+      }
       state.lastBlock = Number(to);
       from = to + 1n;
     }
@@ -178,7 +202,7 @@ export async function sync(): Promise<void> {
     lastSyncAt = Date.now();
     lastError = null;
   } catch (err) {
-    lastError = (err as Error).message;
+    lastError = (err as Error).message.split('\n')[0];
     console.warn('[indexer] sync failed (will retry):', lastError);
     persist(); // keep whatever progress was made
   } finally {
@@ -188,9 +212,11 @@ export async function sync(): Promise<void> {
 
 export function startIndexer(): void {
   const startedFrom = state.lastBlock;
-  void sync().then(() =>
-    console.log(`[indexer] synced blocks ${startedFrom + 1}..${state.lastBlock} (${state.settled.length} settled duels)`),
-  );
+  void sync().then(() => {
+    if (lastError === null) {
+      console.log(`[indexer] synced blocks ${startedFrom + 1}..${state.lastBlock} (${state.settled.length} settled duels)`);
+    }
+  });
   setInterval(() => void sync(), config.indexerPollMs);
 }
 
