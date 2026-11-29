@@ -36,6 +36,30 @@ SETTLE → after endTime, anyone calls settleDuel; the contract reads end prices
   outage blocks settlement for the whole grace period, `refundDuel` returns both stakes.
 - **L2 oracle hygiene.** Per-asset staleness bounds and an optional Chainlink sequencer-uptime check.
 
+## Live on Base Sepolia
+
+All contracts are source-verified on [Sourcify](https://sourcify.dev).
+
+| Contract | Address |
+| --- | --- |
+| `IndexDuel` | [`0x7b3fdB57F29492CDce2905d0e4aC74876B1F173D`](https://sepolia.basescan.org/address/0x7b3fdB57F29492CDce2905d0e4aC74876B1F173D) |
+| `IndexRegistry` | [`0x4bF8aBE222F58d3dA04610dAc531A49B65fC4C0C`](https://sepolia.basescan.org/address/0x4bF8aBE222F58d3dA04610dAc531A49B65fC4C0C) |
+| `DuelRegistry` | [`0xfCbaAB2c40576bb528e787626Ae2DA84c7f1F88E`](https://sepolia.basescan.org/address/0xfCbaAB2c40576bb528e787626Ae2DA84c7f1F88E) |
+| Stake token (Circle USDC) | [`0x036CbD53842c5426634e7929541eC2318f3dCF7e`](https://sepolia.basescan.org/address/0x036CbD53842c5426634e7929541eC2318f3dCF7e) |
+
+| Asset | Mainnet B20 address (asset id) | `NavRelayFeed` |
+| --- | --- | --- |
+| AAPLc | `0xb200000000000000000000C2e324d24d7eEcd1fb` | `0x272da796a7444fd03107c987802abc34f3653817` |
+| MSFTc | `0xB200000000000000000000Ab99cFa739E253872B` | `0xb5ba54c9b97978ba670d7244418b202f646f4bb2` |
+| NVDAc | `0xb20000000000000000000078ee7ce2fE4908108C` | `0x5b32ceb7070783d0bc983766c70a608c140201fe` |
+| GOOGLc | `0xb2000000000000000000002D0BA3164cc74f58B7` | `0x5131779baebed7e81bde4168781c0106ae578413` |
+| AMZNc | `0xb200000000000000000000d9192b6B456483C2E8` | `0xa381282a643da944536cc36141b933030bcccf32` |
+| METAc | `0xb2000000000000000000008bC8786B856E61707C` | `0x160b2bc92a008e33cde53029a2a293571f7c48f0` |
+| TSLAc | `0xb2000000000000000000001e800a7f5189430cD0` | `0x078983b9b9af856c08f4e09e42336ae325766436` |
+| MSTRc | `0xb2000000000000000000004884b426556b92883d` | `0x3e804d2fcd11586fd17d4626d1a9b02255899d17` |
+| SNDKc | `0xb200000000000000000000397293Cb8cda9a10c5` | `0x9fcd7f2a808ba49545004b18061b40406b06789f` |
+| SPCXc | `0xb2000000000000000000007b9fcbd005511aCBd5` | `0x79fa901a306e30e1f6769a34cdb982d3770b082e` |
+
 ## Networks
 
 | | Base mainnet (8453) | Base Sepolia (84532) |
