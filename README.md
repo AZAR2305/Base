@@ -36,12 +36,28 @@ SETTLE → after endTime, anyone calls settleDuel; the contract reads end prices
   outage blocks settlement for the whole grace period, `refundDuel` returns both stakes.
 - **L2 oracle hygiene.** Per-asset staleness bounds and an optional Chainlink sequencer-uptime check.
 
+## Networks
+
+| | Base mainnet (8453) | Base Sepolia (84532) |
+| --- | --- | --- |
+| Stake token | Circle USDC `0x8335…2913` | Circle USDC `0x036C…CF7e` |
+| Asset ids | real B20 token addresses | the same mainnet B20 addresses |
+| Price feed | Coinbase's Chainlink NAV feeds | one `NavRelayFeed` per asset, relaying Coinbase NAV |
+| Multiplier | live `multiplier()` on the B20 token | relayed by the same `NavRelayFeed` |
+
+Coinbase's tokenized stocks and their NAV feeds exist only on Base mainnet. On Sepolia, the backend
+**NAV relayer** posts the Coinbase API's `nav_price`, `multiplier` and `nav_price_updated_at` into
+`NavRelayFeed` contracts. These are Chainlink-V3-compatible, with strictly increasing timestamps,
+per-round price-move bounds and round history, so testnet duels track real equities with
+mainnet-identical pricing and staleness. No mock contracts are deployed anywhere: test doubles live
+only in `contracts/test/`.
+
 ## Repo layout
 
 | Path | What |
 | --- | --- |
-| `contracts/` | Foundry project: `IndexRegistry`, `IndexDuel`, `DuelRegistry`, testnet mocks, tests, deploy script |
-| `backend/` | Node 22 + Express + viem: price API, duel reads, event indexer, leaderboard, settlement keeper, testnet feed mirror, mainnet registry seeder |
+| `contracts/` | Foundry project: `IndexRegistry`, `IndexDuel`, `DuelRegistry`, `NavRelayFeed`, tests, deploy script |
+| `backend/` | Node 22 + Express + viem: price API, duel reads, event indexer, leaderboard, settlement keeper, NAV relayer, registry seeder |
 | `abi/` | Generated contract ABIs for the frontend |
 | `docs/INTEGRATION.md` | Contract call sequence and REST response shapes |
 
@@ -49,30 +65,25 @@ SETTLE → after endTime, anyone calls settleDuel; the contract reads end prices
 
 | Contract | Role |
 | --- | --- |
-| `IndexRegistry` | Whitelist of B20 tokens → Chainlink NAV feeds, tiers, and staleness bounds. `getPrice(token)` is reusable price infrastructure |
+| `IndexRegistry` | Whitelist of B20 tokens → NAV feeds, multiplier sources, tiers, and staleness bounds. `getPrice(token)` is reusable price infrastructure |
 | `IndexDuel` | USDC escrow and the duel lifecycle: `createDuel` / `joinDuel` / `settleDuel` / `cancelDuel` / `refundDuel` |
 | `DuelRegistry` | Stateless pagination lens: hydrated duel pages, status filter, and per-player history |
+| `NavRelayFeed` | Testnet only: Chainlink-V3-compatible feed relaying Coinbase NAV and multiplier |
 
 ## Run it
 
 ```bash
-# contracts
+# 1. contracts: build, test, deploy (defaults to Circle USDC + the B20Factory precompile)
 cd contracts && npm install && forge build && forge test
+# create contracts/.env from .env.example and set PRIVATE_KEY
+npm run deploy:sepolia        # or deploy:base
 
-# local chain + deploy (10 mock tickers, faucet USDC)
-anvil &
-PRIVATE_KEY=<anvil key 0> DEPLOY_MOCKS=true npm run deploy:local
+# 2. list the 10 launch tickers from the Coinbase API (on Sepolia this also deploys their NavRelayFeeds)
+cd ../backend && npm install
+# create backend/.env from .env.example and set KEEPER_PRIVATE_KEY / REGISTRY_OWNER_KEY
+npm run seed:registry                 # dry run
+npm run seed:registry -- --execute
 
-# backend (reads contracts/deployments/<chainId>.json)
-cd ../backend && npm install && cp .env.example .env   # set NETWORK=local and KEEPER_PRIVATE_KEY
+# 3. API + keeper + NAV relayer (reads contracts/deployments/<chainId>.json)
 npm run dev
 ```
-
-**Base Sepolia:** `DEPLOY_MOCKS=true npm run deploy:sepolia`. Coinbase's NAV feeds only exist on Base
-mainnet, so testnet uses mock feeds. The backend's **feed mirror** copies the real `nav_price`, update
-time, and `multiplier` from the Coinbase Tokenized Stocks API into the mock feeds, so testnet duels
-track real equities.
-
-**Base mainnet:** deploy with `STAKE_TOKEN` = USDC and `B20_FACTORY` set, then
-`npm run seed:registry -- --execute` in `backend/` to list the real B20 tokens and feeds pulled live from
-the Coinbase API.

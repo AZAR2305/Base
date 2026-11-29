@@ -22,6 +22,10 @@ export interface Asset {
   tier: number;
   active: boolean;
   maxStaleness: number;
+  /** Contract the multiplier is read from: the B20 token (mainnet) or its NavRelayFeed (testnet). */
+  multiplierSource: Address;
+  /** True when priced by a NavRelayFeed (Coinbase NAV relayed onto a testnet) rather than Chainlink. */
+  relayed: boolean;
   name?: string;
   logoUrl?: string;
   isin?: string;
@@ -40,7 +44,7 @@ export interface AssetPrice {
   updatedAt: number;
   /** True when older than the registry's maxStaleness: IndexDuel would refuse to join/settle on it. */
   stale: boolean;
-  source: 'chainlink' | 'coinbase-api';
+  source: 'chainlink' | 'nav-relay' | 'coinbase-api';
 }
 
 const WAD = 10n ** 18n;
@@ -73,6 +77,8 @@ export async function getAssets(force = false): Promise<Asset[]> {
       tier: a.tier,
       active: a.active,
       maxStaleness: a.maxStaleness,
+      multiplierSource: a.multiplierSource,
+      relayed: a.multiplierSource.toLowerCase() === a.feed.toLowerCase(),
       name: rec?.name,
       logoUrl: rec?.icon_url,
       isin: rec?.isin,
@@ -109,7 +115,7 @@ async function readOnchain(asset: Asset, nowSec: number): Promise<AssetPrice> {
     multiplier: Number(formatUnits(multiplier, 18)),
     updatedAt: updated,
     stale: nowSec - updated > asset.maxStaleness,
-    source: 'chainlink',
+    source: asset.relayed ? 'nav-relay' : 'chainlink',
   };
 }
 

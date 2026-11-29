@@ -202,6 +202,11 @@ export const indexRegistryAbi = [
             "name": "symbol",
             "type": "string",
             "internalType": "string"
+          },
+          {
+            "name": "multiplierSource",
+            "type": "address",
+            "internalType": "address"
           }
         ]
       }
@@ -405,6 +410,24 @@ export const indexRegistryAbi = [
   },
   {
     "type": "function",
+    "name": "setMultiplierSource",
+    "inputs": [
+      {
+        "name": "token",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "source",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "setSequencerUptimeFeed",
     "inputs": [
       {
@@ -594,6 +617,25 @@ export const indexRegistryAbi = [
     "inputs": [
       {
         "name": "factory",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "MultiplierSourceSet",
+    "inputs": [
+      {
+        "name": "token",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "source",
         "type": "address",
         "indexed": false,
         "internalType": "address"

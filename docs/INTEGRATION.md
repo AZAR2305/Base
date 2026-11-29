@@ -57,8 +57,14 @@ UI before sending. Reverts use custom errors (`StakeTooLow`, `InvalidDuration`, 
 `DuplicateAsset`, `AssetInactive`, `JoinWindowClosed`, `CannotJoinOwnDuel`, `StalePrice`, …). viem decodes
 them by name when you pass the ABI.
 
-**Testnet only:** the stake token is a `MockUSDC` when `mocks: true`. Anyone can call `faucet()` on it
-to get 1,000 USDC (once per hour).
+**Stake token:** real Circle USDC on both networks. On Base Sepolia, that's
+`0x036CbD53842c5426634e7929541eC2318f3dCF7e`. Players get test USDC from
+[faucet.circle.com](https://faucet.circle.com) (select Base Sepolia) and gas from a Base Sepolia faucet.
+
+**Asset addresses are the real Base mainnet B20 addresses on both networks.** On Base Sepolia those
+tokens don't exist, so the address is only an asset id, and prices come from `NavRelayFeed` contracts
+that relay Coinbase's NAV (`source: "nav-relay"` in `/api/prices`). The frontend never transfers these
+tokens, so nothing changes for it.
 
 **Off-hours:** equity NAV feeds stop updating outside US market hours. If a feed is older than its
 staleness bound (4 days), `joinDuel` and `settleDuel` revert with `StalePrice`. `GET /api/prices/snapshot`
@@ -71,14 +77,14 @@ Base URL: `http://localhost:3001`. Every response has `success: boolean`, and er
 ### `GET /api/config`
 ```json
 { "chainId": 84532, "contracts": { "indexDuel": "0x…", "indexRegistry": "0x…", "duelRegistry": "0x…", "stakeToken": "0x…" },
-  "duelCount": 12, "feeBps": 200, "paused": false, "mocks": true, "explorer": "https://sepolia.basescan.org",
+  "duelCount": 12, "feeBps": 200, "paused": false, "explorer": "https://sepolia.basescan.org",
   "limits": { "minStakeUsdc": 1, "minDurationSec": 300, "maxDurationSec": 2592000, "maxJoinWindowSec": 604800, "settlementGracePeriodSec": 604800 } }
 ```
 
 ### `GET /api/assets`: the Index Builder catalog
 ```json
 { "assets": [ { "symbol": "AAPLc", "token": "0x…", "feed": "0x…", "feedDecimals": 8, "tier": 1, "active": true,
-                "maxStaleness": 345600, "name": "Apple Inc.", "logoUrl": "https://metadata.coinbase.com/…png", "isin": "US0378331005" } ] }
+                "maxStaleness": 345600, "multiplierSource": "0x…", "relayed": true, "name": "Apple Inc.", "logoUrl": "https://metadata.coinbase.com/…png", "isin": "US0378331005" } ] }
 ```
 Only offer `active: true` assets in the builder. Tier: 1 mega cap, 2 large cap, 3 high-beta/thematic.
 
@@ -86,7 +92,7 @@ Only offer `active: true` assets in the builder. Tier: 1 mega cap, 2 large cap, 
 ```json
 { "prices": { "AAPLc": 358.51, "TSLAc": 398.78 },
   "assets": [ { "symbol": "AAPLc", "token": "0x…", "price": 358.51, "priceWad": "358508018025163…", "navPrice": 358.33,
-                "multiplier": 1.0005, "updatedAt": 1795804516, "stale": false, "source": "chainlink" } ],
+                "multiplier": 1.0005, "updatedAt": 1795804516, "stale": false, "source": "nav-relay" } ],
   "blockNumber": "123", "cachedAt": 1795975001416, "anyStale": false }
 ```
 

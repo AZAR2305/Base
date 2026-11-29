@@ -21,8 +21,6 @@ export interface Deployment {
   indexRegistry: Address;
   indexDuel: Address;
   duelRegistry: Address;
-  mocks: boolean;
-  mockAssets: { symbol: string; token: Address; feed: Address; tier: number }[];
 }
 
 function env(name: string): string | undefined {
@@ -66,8 +64,6 @@ function loadDeployment(chainId: number): Deployment {
     indexRegistry: pick('INDEX_REGISTRY_ADDRESS', d.indexRegistry),
     indexDuel: pick('INDEX_DUEL_ADDRESS', d.indexDuel),
     duelRegistry: pick('DUEL_REGISTRY_ADDRESS', d.duelRegistry),
-    mocks: d.mocks ?? false,
-    mockAssets: d.mockAssets ?? [],
   };
 }
 
@@ -103,11 +99,15 @@ export const config = {
   /** Also cancel OPEN duels past their join window (refunds the creator). */
   keeperCancelExpired: envBool('KEEPER_CANCEL_EXPIRED', true),
 
-  /** Testnet only: mirror real Coinbase NAVs + multipliers into the mock feeds/tokens. */
-  mirrorEnabled: envBool('MIRROR_ENABLED', deployment.mocks && Boolean(keeperKey)),
-  mirrorPollMs: envInt('MIRROR_POLL_MS', 60_000),
-  /** Re-post an unchanged NAV after this long, like a Chainlink heartbeat. */
-  mirrorHeartbeatSec: envInt('MIRROR_HEARTBEAT_SEC', 24 * 3600),
+  /**
+   * NAV relayer: posts the Coinbase API's nav_price / multiplier / nav_price_updated_at into the
+   * NavRelayFeed contracts that the registry uses on chains without Coinbase's native NAV feeds
+   * (Base Sepolia). On Base mainnet the registry reads Chainlink directly and this stays off.
+   */
+  relayerEnabled: envBool('RELAYER_ENABLED', net.chainId !== 8453 && Boolean(keeperKey)),
+  relayerPollMs: envInt('RELAYER_POLL_MS', 60_000),
+  /** Max token-price move per relayed round, set on newly deployed relay feeds (bps). */
+  relayMaxDeviationBps: envInt('RELAY_MAX_DEVIATION_BPS', 2_500),
 } as const;
 
 export type Config = typeof config;

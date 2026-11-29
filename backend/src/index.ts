@@ -9,7 +9,7 @@ import { getDuel, listDuels, listPlayerDuels, protocolStats, STATUS, type DuelSt
 import { indexer, startIndexer, sync as syncIndexer } from './indexer.js';
 import { buildLeaderboard, playerStats } from './leaderboard.js';
 import { execute, keeperStatus, startKeeper } from './keeper.js';
-import { mirrorStatus, startMirror } from './mirror.js';
+import { relayerStatus, startRelayer } from './relayer.js';
 import { getHistory, startHistory } from './history.js';
 
 const app = express();
@@ -73,7 +73,7 @@ app.get(
 app.get(
   '/api/config',
   route(async (_req, res) => {
-    res.json({ success: true, ...(await protocolStats()), explorer: config.explorer, mocks: config.deployment.mocks });
+    res.json({ success: true, ...(await protocolStats()), explorer: config.explorer });
   }),
 );
 
@@ -227,7 +227,7 @@ app.get(
 app.get(
   '/api/keeper',
   route(async (_req, res) => {
-    res.json({ success: true, keeper: await keeperStatus(), mirror: mirrorStatus(), indexer: indexer.status() });
+    res.json({ success: true, keeper: await keeperStatus(), relayer: relayerStatus(), indexer: indexer.status() });
   }),
 );
 
@@ -252,12 +252,12 @@ app.listen(config.port, () => {
   console.log(`StockDuel backend on :${config.port}`);
   console.log(`  network   ${config.network} (chain ${config.chainId}) via ${config.rpcUrl}`);
   console.log(`  IndexDuel ${d.indexDuel}`);
-  console.log(`  Registry  ${d.indexRegistry}${d.mocks ? ' (mock assets)' : ''}`);
+  console.log(`  Registry  ${d.indexRegistry}`);
 
   startIndexer();
   startHistory();
   void startKeeper();
-  void startMirror().catch((e) => console.warn('[mirror] failed to start:', (e as Error).message));
+  void startRelayer().catch((e) => console.warn('[relayer] failed to start:', (e as Error).message));
   void getPrices()
     .then((s) => console.log(`  prices    ${s.prices.length} assets @ block ${s.blockNumber}`))
     .catch((e) => console.warn('  prices    initial fetch failed:', (e as Error).message));

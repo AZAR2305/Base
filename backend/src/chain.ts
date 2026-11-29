@@ -14,7 +14,7 @@ import { base, baseSepolia, foundry } from 'viem/chains';
 import { config } from './config.js';
 import { indexDuelAbi, indexRegistryAbi, duelRegistryAbi } from './abi/index.js';
 
-const chain: Chain = { base, 'base-sepolia': baseSepolia, local: foundry }[config.network];
+export const chain: Chain = { base, 'base-sepolia': baseSepolia, local: foundry }[config.network];
 
 export const publicClient: PublicClient = createPublicClient({
   chain,
