@@ -4,7 +4,7 @@ pragma solidity 0.8.26;
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
-/// @notice Stand-in for a Coinbase B20 tokenized stock on testnet: an ERC-20 that exposes the
+/// @notice Test double for a Coinbase B20 tokenized stock (unit tests only — never deployed): an ERC-20 that exposes the
 ///         WAD-scaled `multiplier()` the real precompile does, so corporate actions can be simulated.
 contract MockB20 is ERC20, Ownable {
     uint256 public multiplier = 1e18;

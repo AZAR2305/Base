@@ -2,11 +2,9 @@
 pragma solidity 0.8.26;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {AggregatorV3Interface} from "../interfaces/AggregatorV3Interface.sol";
+import {AggregatorV3Interface} from "../../src/interfaces/AggregatorV3Interface.sol";
 
-/// @notice Owner-updatable Chainlink V3 feed for tests and Base Sepolia, where Coinbase's
-///         tokenized-stock NAV feeds don't exist. On testnet the backend's feed mirror pushes
-///         real `nav_price` values from the Coinbase Tokenized Stocks API into these.
+/// @notice Test double: owner-updatable Chainlink V3 feed (unit tests only — never deployed).
 contract MockV3Aggregator is AggregatorV3Interface, Ownable {
     uint8 public immutable override decimals;
     string public override description;

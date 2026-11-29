@@ -37,10 +37,13 @@ contract IndexRegistry is Ownable2Step {
         bool active; // usable in *new* indexes; delisted assets still price for open duels
         bool listed;
         string symbol;
+        /// @dev Contract whose multiplier() (WAD) scales the NAV. The B20 token itself on Base mainnet;
+        ///      the NavRelayFeed on chains where the real B20 isn't deployed (Base Sepolia).
+        address multiplierSource;
     }
 
     /// @notice Optional B20Factory precompile used to verify a token is a genuine B20 before listing.
-    ///         Zero disables the check (Base Sepolia mocks / local testing).
+    ///         Zero disables the check (e.g. local test chains without the precompile).
     IB20Factory public b20Factory;
 
     /// @notice Optional Chainlink L2 sequencer uptime feed. Zero disables the check.
@@ -55,6 +58,7 @@ contract IndexRegistry is Ownable2Step {
     event AssetAdded(address indexed token, string symbol, address feed, uint8 tier, uint32 maxStaleness);
     event AssetUpdated(address indexed token, address feed, uint8 tier, uint32 maxStaleness);
     event AssetActiveSet(address indexed token, bool active);
+    event MultiplierSourceSet(address indexed token, address source);
     event B20FactorySet(address factory);
     event SequencerUptimeFeedSet(address feed);
 
@@ -113,7 +117,8 @@ contract IndexRegistry is Ownable2Step {
             tier: tier,
             active: true,
             listed: true,
-            symbol: symbol
+            symbol: symbol,
+            multiplierSource: token
         });
         _tokenBySymbol[symbolHash] = token;
         _tokens.push(token);
@@ -140,6 +145,14 @@ contract IndexRegistry is Ownable2Step {
     function setAssetActive(address token, bool active) external onlyOwner {
         _listed(token).active = active;
         emit AssetActiveSet(token, active);
+    }
+
+    /// @notice Point an asset's multiplier at another contract exposing `multiplier()` (WAD).
+    ///         Used on testnets where a NavRelayFeed relays the real token's multiplier.
+    function setMultiplierSource(address token, address source) external onlyOwner {
+        if (source == address(0)) revert ZeroAddress();
+        _listed(token).multiplierSource = source;
+        emit MultiplierSourceSet(token, source);
     }
 
     function setB20Factory(address factory) external onlyOwner {
@@ -187,11 +200,12 @@ contract IndexRegistry is Ownable2Step {
         }
     }
 
-    /// @notice Current B20 multiplier (WAD). Falls back to 1.0 for tokens that don't expose one
-    ///         (plain ERC-20 mocks on testnet), so the registry also works pre-B20.
+    /// @notice Current B20 multiplier (WAD), read live from the asset's multiplier source (the B20
+    ///         token on mainnet). Falls back to 1.0 if the source doesn't answer.
     /// @dev Low-level staticcall so a code-less or non-B20 address can't revert pricing.
     function multiplierOf(address token) public view returns (uint256) {
-        (bool ok, bytes memory data) = token.staticcall(abi.encodeCall(IB20.multiplier, ()));
+        address source = _assets[token].listed ? _assets[token].multiplierSource : token;
+        (bool ok, bytes memory data) = source.staticcall(abi.encodeCall(IB20.multiplier, ()));
         if (!ok || data.length < 32) return WAD;
         uint256 m = abi.decode(data, (uint256));
         return m == 0 ? WAD : m;

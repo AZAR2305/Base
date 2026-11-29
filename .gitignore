@@ -31,4 +31,3 @@ Thumbs.db
 .vscode/
 
 coverage/
-contracts/deployments/31337.json

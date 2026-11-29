@@ -7,9 +7,9 @@ import {IndexRegistry} from "../../src/IndexRegistry.sol";
 import {IndexDuel} from "../../src/IndexDuel.sol";
 import {DuelRegistry} from "../../src/DuelRegistry.sol";
 import {Allocation} from "../../src/libraries/DuelTypes.sol";
-import {MockUSDC} from "../../src/mocks/MockUSDC.sol";
-import {MockB20} from "../../src/mocks/MockB20.sol";
-import {MockV3Aggregator} from "../../src/mocks/MockV3Aggregator.sol";
+import {MockUSDC} from "../mocks/MockUSDC.sol";
+import {MockB20} from "../mocks/MockB20.sol";
+import {MockV3Aggregator} from "../mocks/MockV3Aggregator.sol";
 
 /// @dev Five mock tokenized stocks with 8-decimal NAV feeds, a registry, a duel contract and a lens.
 abstract contract Fixture is Test {

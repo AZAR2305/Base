@@ -6,8 +6,8 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Fixture} from "./utils/Fixture.sol";
 import {IndexRegistry} from "../src/IndexRegistry.sol";
 import {Allocation} from "../src/libraries/DuelTypes.sol";
-import {MockB20} from "../src/mocks/MockB20.sol";
-import {MockV3Aggregator} from "../src/mocks/MockV3Aggregator.sol";
+import {MockB20} from "./mocks/MockB20.sol";
+import {MockV3Aggregator} from "./mocks/MockV3Aggregator.sol";
 
 contract MockB20Factory {
     mapping(address => bool) public isB20;
