@@ -36,7 +36,7 @@ const TIERS: Record<string, number> = {
 };
 const B20_FACTORY: Address = '0xB20f000000000000000000000000000000000000';
 /** Covers a long weekend: equity NAV feeds go quiet outside US market hours. */
-const MAX_STALENESS = Number(process.env.SEED_MAX_STALENESS ?? 4 * 24 * 3600);
+const MAX_STALENESS = Number(process.env.SEED_MAX_STALENESS || 4 * 24 * 3600);
 
 const args = new Set(process.argv.slice(2));
 const execute = args.has('--execute');
@@ -115,16 +115,18 @@ async function main() {
   if (plan.length === 0) return console.log('Nothing to list.');
   if (!execute) return console.log(`\nDry run: ${plan.length} asset(s) would be listed. Re-run with --execute.`);
 
-  const key = (process.env.REGISTRY_OWNER_KEY ?? process.env.KEEPER_PRIVATE_KEY) as Hex | undefined;
+  const key = (process.env.REGISTRY_OWNER_KEY?.trim() || process.env.KEEPER_PRIVATE_KEY?.trim()) as Hex | undefined;
   if (!key) throw new Error('Set REGISTRY_OWNER_KEY to the registry owner key');
   const account = privateKeyToAccount(key);
   const owner = await publicClient.readContract({ ...contracts.indexRegistry, functionName: 'owner' });
   if (owner.toLowerCase() !== account.address.toLowerCase()) {
     throw new Error(`${account.address} is not the registry owner (${owner})`);
   }
+  // `||` not `??`: dotenv sets keys left blank in .env to "".
+  const keeperKey = process.env.KEEPER_PRIVATE_KEY?.trim();
   const relayer = getAddress(
-    process.env.RELAYER_ADDRESS ??
-      (process.env.KEEPER_PRIVATE_KEY ? privateKeyToAccount(process.env.KEEPER_PRIVATE_KEY as Hex).address : account.address),
+    process.env.RELAYER_ADDRESS?.trim() ||
+      (keeperKey ? privateKeyToAccount(keeperKey as Hex).address : account.address),
   );
   const wallet = createWalletClient({ account, chain, transport: http(config.rpcUrl) });
   const send = async (label: string, hashP: Promise<Hex>) => {

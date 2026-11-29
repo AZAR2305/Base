@@ -17,7 +17,7 @@ export interface HistoryPoint {
   stale?: boolean;
 }
 
-const SAMPLE_MS = Number(process.env.HISTORY_SAMPLE_MS ?? 30_000);
+const SAMPLE_MS = Math.max(Number(process.env.HISTORY_SAMPLE_MS) || 30_000, 1_000);
 const MAX_POINTS = 2_880; // 24h at 30s
 const file = path.join(config.cacheDir, `history-${config.chainId}-${config.deployment.indexDuel.toLowerCase()}.json`);
 
