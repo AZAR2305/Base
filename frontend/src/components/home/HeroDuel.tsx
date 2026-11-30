@@ -1,19 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Duel } from "@/lib/api";
 import { useAssets, useDuels, usePrices } from "@/lib/hooks";
-import { marketCopy } from "@/lib/live";
-import { bps, clock, lineup, usdc, weight } from "@/lib/format";
+import { marketCopy, useLiveDuel } from "@/lib/live";
+import { bps, clock, lineup, usd, usdc, weight } from "@/lib/format";
 import { AssetLogo } from "../AssetLogo";
 import { PlayerMark, useNow } from "../ui";
 
 type Leg = { symbol: string; weightBps: number; moveBps: number | null };
-type Side = { legs: Leg[]; ret: number | null; player: string | null };
+type Point = { t: number; w: number; b: number };
 
-/** Two example baskets for the preview when no duel is on the clock. Real tickers, real prices. */
+/** Example baskets when no duel is on the clock. Real tickers, real prices. */
 const SAMPLE_WHITE = [
   { symbol: "NVDAc", weightBps: 4000 },
   { symbol: "TSLAc", weightBps: 3500 },
@@ -25,24 +25,25 @@ const SAMPLE_BLACK = [
   { symbol: "GOOGLc", weightBps: 2500 },
 ];
 const SAMPLE_STAKE = 5;
+const WINDOW_MIN = 60;
+const TAPE = ["AAPLc", "MSFTc", "NVDAc", "GOOGLc", "AMZNc", "METAc", "TSLAc", "MSTRc"];
 
-const weighted = (legs: Leg[]) =>
+// Reserved state colours, lifted for the dark scoreboard so they keep contrast.
+const GAIN_ON_DARK = "#7fd8a2";
+const LOSS_ON_DARK = "#ff9585";
+
+const priceAt = (candles: { t: number; p: number }[] | undefined, t: number) => {
+  if (!candles?.length) return undefined;
+  let p = candles[0].p;
+  for (const c of candles) {
+    if (c.t <= t) p = c.p;
+    else break;
+  }
+  return p;
+};
+
+const weightedMove = (legs: Leg[]) =>
   legs.some((l) => l.moveBps == null) ? null : Math.round(legs.reduce((a, l) => a + (l.weightBps / 10_000) * l.moveBps!, 0));
-
-/** The race since the card opened, one point per refresh. */
-function useRace(white: number | null, black: number | null, key: string) {
-  const [pts, setPts] = useState<{ w: number; b: number }[]>([]);
-  const last = useRef(key);
-  useEffect(() => {
-    if (last.current !== key) {
-      last.current = key;
-      setPts([]);
-    }
-    if (white == null || black == null) return;
-    setPts((p) => [...p, { w: white, b: black }].slice(-90));
-  }, [white, black, key]);
-  return pts;
-}
 
 export default function HeroDuel() {
   const active = useDuels("active", 1);
@@ -50,91 +51,125 @@ export default function HeroDuel() {
   const assets = useAssets();
   const prices = usePrices();
   const logo = (s: string) => assets.data?.find((a) => a.symbol === s)?.logoUrl;
+  const nav = (s: string) => prices.data?.assets.find((a) => a.symbol === s)?.price;
 
-  // A live duel: the backend's market view of it, every second.
-  const live = useQuery({
-    queryKey: ["hero-live", duel?.id],
-    queryFn: () => api.live(duel!.id),
-    enabled: !!duel,
-    refetchInterval: 1_000,
-  });
+  // A live duel: the backend's market view of it, ticking every second.
+  const duelLive = useLiveDuel(duel?.id ?? 0, !!duel, duel?.endTime);
 
-  // No duel on the clock: two sample baskets priced from live market quotes vs the last onchain price.
+  // Sample: the last hour of real minute prices, then live ticks on top.
   const sampleSymbols = useMemo(() => [...SAMPLE_WHITE, ...SAMPLE_BLACK].map((l) => l.symbol), []);
+  const series = useQuery({
+    queryKey: ["hero-series"],
+    queryFn: () => api.quotesSeries(sampleSymbols, WINDOW_MIN),
+    enabled: !duel,
+    refetchInterval: 30_000,
+  });
   const quotes = useQuery({
     queryKey: ["hero-quotes"],
-    queryFn: () => api.quotes(sampleSymbols),
-    enabled: !duel,
+    queryFn: () => api.quotes([...new Set([...sampleSymbols, ...TAPE])]),
     refetchInterval: 2_000,
   });
 
-  const { white, black, sample, marketState } = useMemo(() => {
+  const view = useMemo(() => {
     if (duel) {
-      const v = live.data;
-      const legsOf = (src: Duel["creatorIndex"], liveLegs?: { symbol: string; moveBps: number | null }[]) =>
-        lineup(src).map((l) => ({ symbol: l.symbol, weightBps: l.weightBps, moveBps: liveLegs?.find((x) => x.symbol === l.symbol)?.moveBps ?? null }));
+      const v = duelLive.live;
+      const legsOf = (src: Duel["creatorIndex"], ll?: { symbol: string; moveBps: number | null }[]) =>
+        lineup(src).map((l) => ({ symbol: l.symbol, weightBps: l.weightBps, moveBps: ll?.find((x) => x.symbol === l.symbol)?.moveBps ?? null }));
       return {
-        white: { legs: legsOf(duel.creatorIndex, v?.legs?.creator), ret: v?.creatorReturnBps ?? duel.live?.creatorReturnBps ?? null, player: duel.creator },
-        black: { legs: legsOf(duel.opponentIndex, v?.legs?.opponent), ret: v?.opponentReturnBps ?? duel.live?.opponentReturnBps ?? null, player: duel.opponent },
-        sample: false,
+        white: legsOf(duel.creatorIndex, v?.legs?.creator),
+        black: legsOf(duel.opponentIndex, v?.legs?.opponent),
+        wRet: v?.creatorReturnBps ?? duel.live?.creatorReturnBps ?? null,
+        bRet: v?.opponentReturnBps ?? duel.live?.opponentReturnBps ?? null,
+        points: duelLive.series.map((p) => ({ t: p.t, w: p.creatorReturnBps, b: p.opponentReturnBps })),
         marketState: v?.marketState,
+        from: (duel.startTime ?? 0) * 1000,
       };
     }
-    const nav = (s: string) => prices.data?.assets.find((a) => a.symbol === s)?.price;
-    const mk = (legs: { symbol: string; weightBps: number }[]): Side => {
-      const l = legs.map((x) => {
-        const q = quotes.data?.quotes[x.symbol]?.price;
-        const base = nav(x.symbol);
-        return { ...x, moveBps: q && base ? Math.round((q / base - 1) * 10_000) : null };
-      });
-      return { legs: l, ret: weighted(l), player: null };
-    };
-    return { white: mk(SAMPLE_WHITE), black: mk(SAMPLE_BLACK), sample: true, marketState: quotes.data?.marketState };
-  }, [duel, live.data, quotes.data, prices.data]);
 
-  const race = useRace(white.ret, black.ret, duel ? `duel-${duel.id}` : "sample");
+    const s = series.data?.series ?? {};
+    const live = quotes.data?.quotes ?? {};
+    const hasSeries = sampleSymbols.every((sym) => s[sym]?.length);
+    // Baseline: price at the start of the window (or the last onchain price when the market is closed).
+    const base = (sym: string) => (hasSeries ? s[sym][0].p : nav(sym));
+    const now = (sym: string) => live[sym]?.price ?? s[sym]?.[s[sym].length - 1]?.p;
+    const legsOf = (legs: typeof SAMPLE_WHITE): Leg[] =>
+      legs.map((l) => {
+        const b0 = base(l.symbol);
+        const p = now(l.symbol);
+        return { ...l, moveBps: b0 && p ? Math.round((p / b0 - 1) * 10_000) : null };
+      });
+    const white = legsOf(SAMPLE_WHITE);
+    const black = legsOf(SAMPLE_BLACK);
+
+    const points: Point[] = [];
+    if (hasSeries) {
+      const times = [...new Set(sampleSymbols.flatMap((sym) => s[sym].map((c) => c.t)))].sort((a, b) => a - b);
+      const ret = (legs: typeof SAMPLE_WHITE, t: number) =>
+        Math.round(legs.reduce((a, l) => a + (l.weightBps / 10_000) * ((priceAt(s[l.symbol], t)! / base(l.symbol)! - 1) * 10_000), 0));
+      for (const t of times) points.push({ t, w: ret(SAMPLE_WHITE, t), b: ret(SAMPLE_BLACK, t) });
+      const wNow = weightedMove(white);
+      const bNow = weightedMove(black);
+      if (wNow != null && bNow != null) points.push({ t: Date.now(), w: wNow, b: bNow });
+    }
+    return {
+      white,
+      black,
+      wRet: weightedMove(white),
+      bRet: weightedMove(black),
+      points,
+      marketState: series.data?.marketState ?? quotes.data?.marketState,
+      from: series.data?.from ?? Date.now() - WINDOW_MIN * 60_000,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duel, duelLive.live, duelLive.series, series.data, quotes.data, prices.data, sampleSymbols]);
+
   const now = useNow();
   const stake = duel?.stakeUsdc ?? SAMPLE_STAKE;
   const feeBps = duel?.feeBps ?? 200;
   const winnerTakes = stake * 2 * (1 - feeBps / 10_000);
-  const leader = white.ret == null || black.ret == null ? null : white.ret > black.ret ? "white" : black.ret > white.ret ? "black" : "tie";
+  const { wRet, bRet } = view;
+  const leader = wRet == null || bRet == null ? null : wRet > bRet ? "white" : bRet > wRet ? "black" : "tie";
+  const margin = wRet != null && bRet != null ? Math.abs(wRet - bRet) : null;
 
   return (
-    <div className="border border-ink bg-paper shadow-[0_24px_48px_-24px_rgba(22,24,26,0.35)]" aria-label={sample ? "Sample duel on live market prices" : `Live duel ${duel?.id}`}>
+    <div
+      className="border border-ink bg-paper shadow-[0_32px_64px_-32px_rgba(22,24,26,0.45)]"
+      aria-label={duel ? `Live duel ${duel.id}` : "Sample duel replaying the last hour of real market prices"}
+    >
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 sm:px-5 h-12 border-b border-rule">
-        {sample ? (
-          <span className="text-[13px] font-semibold">Sample duel</span>
-        ) : (
-          <Link href={`/duels/${duel!.id}`} className="text-[13px] font-semibold text-ink no-underline hover:underline">
-            Duel #{duel!.id}
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-5 h-11 border-b border-rule">
+        {duel ? (
+          <Link href={`/duels/${duel.id}`} className="text-[13px] font-semibold text-ink no-underline hover:underline">
+            Duel #{duel.id} · live
           </Link>
+        ) : (
+          <span className="text-[13px] font-semibold">Sample duel · last {WINDOW_MIN} min</span>
         )}
         <span className="inline-flex items-center gap-2 text-[12px] text-ink-2 min-w-0 truncate">
           <span aria-hidden className="w-1.5 h-1.5 bg-ink tick shrink-0" />
-          {sample ? `Live prices · ${marketState ? marketCopy[marketState] : "loading"}` : duel?.endTime ? `${clock(duel.endTime * 1000 - now)} left` : "On the clock"}
+          {duel?.endTime ? `Bell in ${clock(duel.endTime * 1000 - now)}` : view.marketState ? marketCopy[view.marketState] : "Loading prices"}
         </span>
       </div>
 
-      {/* Tug of war */}
-      <div className="px-4 sm:px-5 pt-5">
-        <div className="flex items-end justify-between">
-          <ReturnBlock side="white" ret={white.ret} lead={leader === "white"} />
-          <span className="text-[12px] text-ink-3 pb-1.5">vs</span>
-          <ReturnBlock side="black" ret={black.ret} lead={leader === "black"} align="right" />
+      <Tape symbols={TAPE} quotes={quotes.data?.quotes} nav={nav} />
+
+      {/* Scoreboard */}
+      <div className="bg-clock text-paper px-4 sm:px-5 pt-4 pb-3">
+        <div className="flex items-end justify-between gap-3">
+          <Score side="white" ret={wRet} lead={leader === "white"} />
+          <div className="pb-1 text-center">
+            <div className="text-[11px] text-[#9da39a] uppercase tracking-[0.08em]">{leader === "tie" ? "Level" : "Lead"}</div>
+            <div className="font-mono text-[13px] tabular-nums">{margin == null ? "—" : `${(margin / 100).toFixed(2)} pts`}</div>
+          </div>
+          <Score side="black" ret={bRet} lead={leader === "black"} align="right" />
         </div>
-        <TugBar w={white.ret} b={black.ret} />
+        <Race points={view.points} from={view.from} />
       </div>
 
       {/* Baskets */}
-      <div className="grid grid-cols-2 divide-x divide-rule mt-5 border-t border-rule">
-        <Basket legs={white.legs} logo={logo} />
-        <Basket legs={black.legs} logo={logo} />
-      </div>
-
-      {/* Race */}
-      <div className="px-4 sm:px-5 py-4 border-t border-rule">
-        <RaceLine pts={race} />
+      <div className="grid grid-cols-2 divide-x divide-rule">
+        <Basket legs={view.white} logo={logo} />
+        <Basket legs={view.black} logo={logo} />
       </div>
 
       {/* Pot */}
@@ -148,76 +183,152 @@ export default function HeroDuel() {
   );
 }
 
-function ReturnBlock({ side, ret, lead, align = "left" }: { side: "white" | "black"; ret: number | null; lead: boolean; align?: "left" | "right" }) {
-  const tone = ret == null || ret === 0 ? "text-ink-2" : ret > 0 ? "text-gain" : "text-loss";
+function Score({ side, ret, lead, align = "left" }: { side: "white" | "black"; ret: number | null; lead: boolean; align?: "left" | "right" }) {
+  const color = ret == null || ret === 0 ? "#f3f5f1" : ret > 0 ? GAIN_ON_DARK : LOSS_ON_DARK;
   return (
-    <div className={`flex flex-col gap-1 ${align === "right" ? "items-end" : ""}`}>
-      <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-2">
-        <PlayerMark side={side} size={9} />
+    <div className={`flex flex-col gap-1 min-w-0 ${align === "right" ? "items-end" : ""}`}>
+      <span className="inline-flex items-center gap-1.5 text-[12px] text-[#c8ccc4]">
+        <span className="inline-block w-2.5 h-2.5 border border-paper" style={{ background: side === "white" ? "#f3f5f1" : "#1b1d1f" }} aria-hidden />
         {side === "white" ? "White" : "Black"}
-        {lead && <span className="ml-1 font-semibold text-ink">leads</span>}
+        {lead && <span className="ml-1 px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.06em] bg-paper text-ink">leads</span>}
       </span>
-      <span className={`font-mono font-semibold text-[26px] sm:text-[38px] leading-none tracking-[-0.04em] tabular-nums ${tone}`}>{bps(ret)}</span>
+      <span className="font-mono font-semibold text-[28px] sm:text-[40px] leading-none tracking-[-0.04em] tabular-nums transition-colors duration-500" style={{ color }}>
+        {bps(ret)}
+      </span>
     </div>
   );
 }
 
-/** One bar, split at the centre: the leader pushes the split toward the other side. */
-function TugBar({ w, b }: { w: number | null; b: number | null }) {
-  const diff = w == null || b == null ? 0 : w - b;
-  // ±100 bps of separation moves the split all the way to the 15% / 85% stops.
-  const split = 50 + Math.max(-35, Math.min(35, (diff / 100) * 35));
-  return (
-    <div className="relative mt-4 h-2.5 border border-ink overflow-hidden" aria-hidden>
-      <div className="absolute inset-y-0 left-0 bg-paper transition-[width] duration-700 ease-out" style={{ width: `${split}%` }} />
-      <div className="absolute inset-y-0 right-0 bg-ink transition-[width] duration-700 ease-out" style={{ width: `${100 - split}%` }} />
-      <div className="absolute inset-y-0 left-1/2 w-px bg-loss/70" />
-    </div>
-  );
-}
+/** The race: White solid, Black dashed, the gap between them shaded, live dots at the ends. */
+function Race({ points, from }: { points: Point[]; from: number }) {
+  const W = 480;
+  const H = 150;
+  const PAD = { t: 10, b: 18, r: 56 };
+  if (points.length < 2) {
+    return (
+      <div className="h-[150px] mt-3 flex items-center justify-center text-[12px] text-[#9da39a]">
+        Loading the race from live prices…
+      </div>
+    );
+  }
+  const vals = points.flatMap((p) => [p.w, p.b, 0]);
+  const max = Math.max(...vals);
+  const min = Math.min(...vals);
+  const span = Math.max(8, max - min);
+  const lo = min - span * 0.12;
+  const hi = max + span * 0.12;
+  const t0 = Math.min(from, points[0].t);
+  const t1 = points[points.length - 1].t;
+  const x = (t: number) => ((t - t0) / Math.max(1, t1 - t0)) * (W - PAD.r);
+  const y = (v: number) => PAD.t + (1 - (v - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
+  const line = (k: "w" | "b") => points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ");
+  const gap =
+    points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.w).toFixed(1)}`).join(" ") +
+    " " +
+    [...points].reverse().map((p) => `L${x(p.t).toFixed(1)},${y(p.b).toFixed(1)}`).join(" ") +
+    " Z";
+  const last = points[points.length - 1];
+  const ticks = [hi - (hi - lo) * 0.1, (hi + lo) / 2, lo + (hi - lo) * 0.1];
+  const minutesAgo = Math.round((t1 - t0) / 60_000);
 
-function Basket({ legs, logo }: { legs: Leg[]; logo: (s: string) => string | undefined }) {
   return (
-    <ol className="px-4 sm:px-5 py-3 flex flex-col gap-2.5">
-      {legs.map((l) => (
-        <li key={l.symbol} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-[13px] tabular-nums">
-          <AssetLogo symbol={l.symbol} src={logo(l.symbol)} size={22} />
-          <span className="min-w-0">
-            <span className="block font-semibold leading-tight">{l.symbol.replace(/c$/, "")}</span>
-            <span className="block h-1 mt-1 bg-rule">
-              <span className="block h-full bg-ink" style={{ width: `${l.weightBps / 100}%` }} />
-            </span>
-          </span>
-          <span className="text-right leading-tight">
-            <span className="block text-[12px] text-ink-3">{weight(l.weightBps)}</span>
-            <span className={l.moveBps == null || l.moveBps === 0 ? "text-ink-2" : l.moveBps > 0 ? "text-gain" : "text-loss"}>{bps(l.moveBps)}</span>
-          </span>
-        </li>
+    <svg viewBox={`0 0 ${W} ${H}`} className="race-reveal w-full h-[150px] mt-3 overflow-visible" role="img" aria-label={`White ${bps(last.w)}, Black ${bps(last.b)}`}>
+      {ticks.map((v) => (
+        <g key={v}>
+          <line x1="0" x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="#2f3336" strokeWidth="1" />
+        </g>
       ))}
+      {lo < 0 && hi > 0 && <line x1="0" x2={W - PAD.r} y1={y(0)} y2={y(0)} stroke="#5b6058" strokeWidth="1" strokeDasharray="2 3" />}
+      <path d={gap} fill="#f3f5f1" opacity="0.07" />
+      <path d={line("b")} fill="none" stroke="#8d938a" strokeWidth="1.75" strokeDasharray="5 4" strokeLinejoin="round" />
+      <path d={line("w")} fill="none" stroke="#f3f5f1" strokeWidth="2.25" strokeLinejoin="round" />
+      {/* live ends */}
+      {(["w", "b"] as const).map((k) => (
+        <g key={k}>
+          <circle cx={x(last.t)} cy={y(last[k])} r="7" fill={k === "w" ? "#f3f5f1" : "#8d938a"} opacity="0.25" className="race-pulse" />
+          <rect x={x(last.t) - 3.5} y={y(last[k]) - 3.5} width="7" height="7" fill={k === "w" ? "#f3f5f1" : "#1b1d1f"} stroke="#f3f5f1" strokeWidth="1.25" />
+          <text x={x(last.t) + 9} y={y(last[k]) + 4} fontSize="11" fill={k === "w" ? "#f3f5f1" : "#a8ada4"} fontFamily="var(--font-martian), monospace">
+            {bps(last[k])}
+          </text>
+        </g>
+      ))}
+      <text x="0" y={H - 3} fontSize="10" fill="#7c8279">
+        {minutesAgo > 0 ? `${minutesAgo} min ago` : "start"}
+      </text>
+      <text x={W - PAD.r} y={H - 3} fontSize="10" fill="#7c8279" textAnchor="end">
+        now
+      </text>
+    </svg>
+  );
+}
+
+/** Each stock's push on its basket: weight × move, as a bar out from the centre line. */
+function Basket({ legs, logo }: { legs: Leg[]; logo: (s: string) => string | undefined }) {
+  const max = Math.max(5, ...legs.map((l) => Math.abs(((l.moveBps ?? 0) * l.weightBps) / 10_000)));
+  return (
+    <ol className="px-4 sm:px-5 py-3.5 flex flex-col gap-3">
+      {legs.map((l) => {
+        const contrib = l.moveBps == null ? null : (l.moveBps * l.weightBps) / 10_000;
+        const pct = contrib == null ? 0 : (Math.abs(contrib) / max) * 50;
+        const up = (contrib ?? 0) >= 0;
+        return (
+          <li key={l.symbol} className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5 text-[13px] tabular-nums">
+            <AssetLogo symbol={l.symbol} src={logo(l.symbol)} size={24} />
+            <span className="min-w-0">
+              <span className="flex items-baseline gap-1.5">
+                <span className="font-semibold leading-tight">{l.symbol.replace(/c$/, "")}</span>
+                <span className="text-[11px] text-ink-3">{weight(l.weightBps)}</span>
+              </span>
+              <span className="relative block h-1.5 mt-1.5 bg-paper-2" aria-hidden>
+                <span className="absolute inset-y-0 left-1/2 w-px bg-ink-3" />
+                <span
+                  className={`absolute inset-y-0 transition-all duration-700 ease-out ${up ? "bg-gain" : "bg-loss"}`}
+                  style={up ? { left: "50%", width: `${pct}%` } : { right: "50%", width: `${pct}%` }}
+                />
+              </span>
+            </span>
+            <span className={`text-right ${l.moveBps == null || l.moveBps === 0 ? "text-ink-2" : l.moveBps > 0 ? "text-gain" : "text-loss"}`}>
+              {bps(l.moveBps)}
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
-/** White solid, Black dashed, drawn from the refreshes since the card opened. */
-function RaceLine({ pts }: { pts: { w: number; b: number }[] }) {
-  const W = 400;
-  const H = 64;
-  if (pts.length < 2)
-    return <div className="h-16 flex items-center text-[12px] text-ink-3">The race line draws as prices tick in…</div>;
-  const vals = pts.flatMap((p) => [p.w, p.b]);
-  const max = Math.max(...vals);
-  const min = Math.min(...vals);
-  const pad = Math.max(2, (max - min) * 0.15);
-  const lo = min - pad;
-  const hi = max + pad;
-  const x = (i: number) => (i / (pts.length - 1)) * W;
-  const y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
-  const path = (k: "w" | "b") => pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ");
+/** Live prices for the listed stocks, moving across under the header. Pauses on hover. */
+function Tape({
+  symbols,
+  quotes,
+  nav,
+}: {
+  symbols: string[];
+  quotes?: Record<string, { price: number }>;
+  nav: (s: string) => number | undefined;
+}) {
+  const items = symbols.map((s) => {
+    const p = quotes?.[s]?.price;
+    const b = nav(s);
+    return { s, p, mv: p && b ? Math.round((p / b - 1) * 10_000) : null };
+  });
+  const row = (key: string) => (
+    <span key={key} className="inline-flex items-center gap-6 pr-6" aria-hidden={key === "b"}>
+      {items.map((it) => (
+        <span key={it.s} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="font-semibold">{it.s.replace(/c$/, "")}</span>
+          <span className="text-ink-2">{it.p ? usd(it.p) : "—"}</span>
+          <span className={it.mv == null || it.mv === 0 ? "text-ink-3" : it.mv > 0 ? "text-gain" : "text-loss"}>{bps(it.mv)}</span>
+        </span>
+      ))}
+    </span>
+  );
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-16" preserveAspectRatio="none" aria-hidden>
-      {lo < 0 && hi > 0 && <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="#c3cbc0" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
-      <path d={path("b")} fill="none" stroke="#16181a" strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
-      <path d={path("w")} fill="none" stroke="#16181a" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-    </svg>
+    <div className="tape relative overflow-hidden border-b border-rule h-8 flex items-center text-[12px] tabular-nums bg-ground">
+      <div className="tape-track inline-flex">
+        {row("a")}
+        {row("b")}
+      </div>
+    </div>
   );
 }

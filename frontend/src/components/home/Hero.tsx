@@ -39,7 +39,7 @@ export default function Hero() {
           <p className="mt-3 text-[12px] text-ink-3 leading-relaxed">
             {live
               ? "A duel on the clock right now, on live market prices."
-              : "Example baskets, priced live from the market against each stock's last onchain price."}
+              : "Example baskets replaying the last hour of real market prices, then ticking live."}
           </p>
         </div>
       </Wrap>

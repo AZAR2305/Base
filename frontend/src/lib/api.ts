@@ -194,6 +194,10 @@ export const api = {
       marketState: "pre" | "regular" | "post" | "closed";
       quotes: Record<string, { price: number; ts: number; fetchedAt: number; marketState: string }>;
     }>(`/api/quotes?symbols=${symbols.join(",")}`),
+  quotesSeries: (symbols: string[], minutes = 60) =>
+    get<{ from: number; marketState: "pre" | "regular" | "post" | "closed"; series: Record<string, { t: number; p: number }[]> }>(
+      `/api/quotes/series?symbols=${symbols.join(",")}&minutes=${minutes}`,
+    ),
   keeper: () =>
     get<{ keeper: { enabled: boolean; pollMs: number }; relayer: { enabled: boolean; source?: "nav" | "market" } }>("/api/keeper"),
   live: (id: number | string, series = false) => get<LiveView>(`/api/duels/${id}/live${series ? "?series=1" : ""}`),

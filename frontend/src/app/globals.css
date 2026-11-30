@@ -150,6 +150,50 @@ textarea {
   animation: blink 1s steps(1) infinite;
 }
 
+
+/* Landing race: the chart reveals left to right once, live ends pulse, the ticker tape scrolls. */
+@keyframes race-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.race-reveal {
+  animation: race-reveal 1600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes race-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+.race-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: race-pulse 1.6s ease-out infinite;
+}
+@keyframes tape {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.tape-track {
+  animation: tape 45s linear infinite;
+  padding-left: 1.25rem;
+}
+.tape:hover .tape-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
