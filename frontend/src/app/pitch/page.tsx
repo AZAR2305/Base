@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Activity, ArrowLeft, ArrowRight, Blocks, Gavel, Lock, Swords, Wallet } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { api } from "@/lib/api";
 import { INDEX_DUEL } from "@/lib/config";
+import { useAssets } from "@/lib/hooks";
+import { bps, usd } from "@/lib/format";
+import { AssetLogo } from "@/components/AssetLogo";
 
 /**
  * The pitch deck as web slides. ← → / Space / PageUp-Down to move, Home/End to jump, F for fullscreen,
- * and /pitch#3 deep-links a slide. Every number here is a fact about the product, checkable in the repo
- * or onchain; no market statistics are quoted without a source.
+ * and /pitch#3 deep-links a slide. Market and problem figures are the team's own sourced research, shown
+ * with their sources; product facts are checkable in the repo or onchain.
  */
 
 const SITE = "index-clash.vercel.app";
@@ -25,78 +30,74 @@ function Eyebrow({ n, total, children }: { n: number; total: number; children: R
   );
 }
 
-function H2({ children }: { children: ReactNode }) {
-  return <h2 className="wide mt-5 text-[30px] sm:text-[44px] leading-[1.04] font-bold max-w-[22ch]">{children}</h2>;
-}
-
-function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`border border-ink bg-paper p-5 sm:p-6 ${className}`}>{children}</div>;
-}
-
-// ---------------------------------------------------------------- slides
-
-function Intro() {
-  const trio = [
-    { b: "Coinbase tokenized stocks", d: "the assets you pick" },
-    { b: "Chainlink NAV × B20 multiplier", d: "the price both sides agree on" },
-    { b: "Base", d: "where the stake is held and the duel is settled" },
-  ];
+/** Big slide title, the way the deck sets "Problem", "Market Opportunity", "We've built". */
+function Display({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start justify-center min-h-[62vh]">
-      <div className="text-[12px] tracking-[0.3em] uppercase text-ink-3">Base Stocks Maxxing Season · Programmable Stock Markets</div>
-      <h1 className="wide mt-6 text-[64px] sm:text-[112px] leading-[0.9] font-bold tracking-[-0.03em] flex items-center gap-5">
-        <span aria-hidden className="flex shrink-0">
-          <span className="w-8 h-8 sm:w-12 sm:h-12 border-2 border-ink bg-paper" />
-          <span className="w-8 h-8 sm:w-12 sm:h-12 border-2 border-ink border-l-0 bg-ink" />
-        </span>
-        Index Clash
-      </h1>
-      <p className="mt-6 text-[22px] sm:text-[28px] font-semibold max-w-[30ch] leading-snug">
-        Head-to-head stock index duels on Base.
-      </p>
-      <p className="mt-3 text-[17px] text-ink-2 max-w-[60ch] leading-relaxed">
-        Build a weighted basket of real tokenized US stocks, stake USDC, and race another player on the clock. The contract
-        reads the prices and pays the better basket. Nobody decides the winner.
-      </p>
-      <div className="mt-10 grid sm:grid-cols-3 gap-3 w-full max-w-[980px]">
-        {trio.map((t) => (
-          <div key={t.b} className="border-t-2 border-ink pt-3">
-            <div className="text-[15px] font-semibold">{t.b}</div>
-            <div className="text-[14px] text-ink-2">{t.d}</div>
-          </div>
-        ))}
-      </div>
+    <div className="mt-4">
+      <h2 className="wide text-[44px] sm:text-[72px] leading-[0.95] font-bold tracking-[-0.03em]">{children}</h2>
+      {sub && <p className="mt-4 text-[17px] sm:text-[22px] font-semibold uppercase tracking-[-0.01em] leading-tight max-w-[62ch]">{sub}</p>}
     </div>
   );
 }
 
-function Numbers() {
-  const stats = [
-    { big: "10", k: "real US stocks", d: "AAPL, MSFT, NVDA, GOOGL, AMZN, META, TSLA, MSTR, SNDK, SPCX as Coinbase B20 tokens.", src: "IndexRegistry on Base Sepolia" },
-    { big: "1 min", k: "shortest duel", d: "Clocks from one minute to 30 days. Fast enough to play live, long enough to hold a thesis.", src: "IndexDuel.minDuration = 60 s" },
-    { big: "2%", k: "fee, nothing on a draw", d: "5 + 5 USDC pot → winner receives 9.80. An exact tie refunds both stakes.", src: "fee snapshotted per duel · cap 10%" },
-    { big: "0", k: "people decide the winner", d: "settleDuel computes both returns onchain; anyone can call it, and a keeper does within ~20 s.", src: "IndexDuel.settleDuel" },
-  ];
-  const needed = ["A real strategy to express", "Prices nobody can fudge", "Payouts nobody can block"];
+function DarkTable({ head, rows, emphasis }: { head: string[]; rows: ReactNode[][]; emphasis?: number }) {
   return (
-    <div>
-      <H2>A market game should be decided by the market, not an operator.</H2>
-      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {stats.map((s) => (
-          <Card key={s.big}>
-            <div className="font-mono text-[40px] sm:text-[48px] font-semibold leading-none tracking-[-0.04em] tabular-nums">{s.big}</div>
-            <div className="mt-2 text-[15px] font-semibold">{s.k}</div>
-            <p className="mt-2 text-[14px] text-ink-2 leading-relaxed">{s.d}</p>
-            <div className="mt-3 text-[12px] text-ink-3 font-mono">{s.src}</div>
-          </Card>
-        ))}
-      </div>
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <span className="text-[12px] uppercase tracking-[0.08em] text-ink-3 mr-2">what players need</span>
-        {needed.map((n, i) => (
-          <span key={n} className="inline-flex items-center gap-2 h-9 px-3 border border-rule bg-paper text-[14px]">
-            <span className="font-mono text-[12px] text-ink-3">{i + 1}</span>
-            {n}
+    <div className="mt-6 overflow-x-auto">
+      <table className="w-full min-w-[680px] bg-clock text-paper text-[14px] sm:text-[15px]">
+        <thead>
+          <tr className="text-left">
+            {head.map((h) => (
+              <th key={h} className="px-4 py-3 font-semibold border-b border-[#33373a]">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-b border-[#2a2e31] last:border-0 align-top">
+              {r.map((c, j) => (
+                <td key={j} className={`px-4 py-2.5 ${j === emphasis ? "" : "text-[#c8ccc4]"}`}>
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Punch({ children }: { children: ReactNode }) {
+  return <p className="mt-6 text-[15px] sm:text-[18px] font-semibold uppercase leading-snug max-w-[80ch]">{children}</p>;
+}
+
+// ---------------------------------------------------------------- slides
+
+function Title() {
+  const built = ["Base", "Coinbase tokenized stocks", "Chainlink NAV", "Circle USDC"];
+  return (
+    <div className="flex flex-col justify-center min-h-[64vh]">
+      <span className="self-start px-4 py-2 bg-ink text-paper text-[13px] sm:text-[15px] font-bold uppercase leading-tight">
+        Base Stocks Maxxing Season 2026
+        <br />
+        Programmable Stock Markets
+      </span>
+      <p className="mt-12 text-[22px] sm:text-[34px] font-semibold tracking-[-0.02em]">&ldquo;BUILD. CLASH. WIN.&rdquo;</p>
+      <h1 className="wide text-[72px] sm:text-[132px] leading-[0.88] font-bold tracking-[-0.035em] flex items-center gap-5">
+        <span aria-hidden className="flex shrink-0">
+          <span className="w-9 h-9 sm:w-14 sm:h-14 border-2 border-ink bg-paper" />
+          <span className="w-9 h-9 sm:w-14 sm:h-14 border-2 border-ink border-l-0 bg-ink" />
+        </span>
+        Index Clash
+      </h1>
+      <div className="mt-12 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-[15px] text-ink-2 mr-1">Built on</span>
+        {built.map((b, i) => (
+          <span key={b} className="inline-flex items-center gap-3">
+            {i > 0 && <span className="text-ink-3">×</span>}
+            <span className="px-3 py-1.5 border border-ink bg-paper text-[15px] font-semibold">{b}</span>
           </span>
         ))}
       </div>
@@ -104,216 +105,277 @@ function Numbers() {
   );
 }
 
-function Problem() {
-  const layers = [
-    {
-      t: "Prediction markets are yes / no",
-      d: "A view on the market collapses into a single binary outcome. There's no way to express a thesis like \"mega-cap AI beats consumer tech this hour\".",
-      e: "one question, two answers, no strategy",
-    },
-    {
-      t: "Trading is solitary and speed-bound",
-      d: "Playing your conviction means trading alone against algorithms, with real capital and no head-to-head game around it.",
-      e: "no opponent, no score, no clock",
-    },
-    {
-      t: "Someone has to say who won",
-      d: "Fantasy and paper-trading apps settle on an operator's database. Prediction markets need a resolver. Players have to trust the result.",
-      e: "results you can't verify yourself",
-    },
+function Market() {
+  const rows: ReactNode[][] = [
+    ["Total notional volume (2025)", <><b>$44–51 billion</b> across all prediction markets</>, "Research aggregates"],
+    ["Monthly growth", <>$1.2B (early 2025) → <b>$20B+ (Jan 2026)</b> → <b>$29.8B (Apr 2026)</b></>, "Market reports"],
+    ["Polymarket alone", <><b>$25.7B</b> in March 2026; Q1 2026 ~$26.2B (+90% QoQ)</>, "Polymarket data"],
+    ["Kalshi April 2026", <><b>$14.8B</b> in trading volume (+13% MoM)</>, "Kalshi data"],
+    ["Bernstein forecast", <><b>$240B</b> industry volume in 2026 → <b>$1 trillion/year by 2030</b> (80% CAGR)</>, "Bernstein Research"],
+    ["Active users (Q1 2026)", <><b>1.29M active wallets</b> on Polymarket alone</>, "On-chain analytics"],
+    ["Retail share", <><b>82.3%</b> of users have &lt;$10K volume: a casual, game-like audience</>, "Polymarket analysis"],
   ];
   return (
     <div>
-      <H2>Three layers of the problem</H2>
-      <div className="mt-8 grid md:grid-cols-3 gap-3">
-        {layers.map((l, i) => (
-          <Card key={l.t}>
-            <span className="font-mono text-[13px] text-ink-3">0{i + 1}</span>
-            <h3 className="mt-2 text-[20px] font-bold leading-snug">{l.t}</h3>
-            <p className="mt-3 text-[15px] text-ink-2 leading-relaxed">{l.d}</p>
-            <div className="mt-4 text-[12px] text-ink-3">{l.e}</div>
-          </Card>
-        ))}
-      </div>
-      <p className="mt-8 text-[18px] font-semibold">There&rsquo;s no game where your stock thesis meets someone else&rsquo;s, with stakes, and the chain keeps score.</p>
+      <Display sub="People want to play markets. Prediction markets proved it, and they're in explosive, documented growth.">
+        Market Opportunity
+      </Display>
+      <DarkTable head={["Metric", "Value", "Source"]} rows={rows} emphasis={1} />
+      <Punch>
+        A validated, high-growth category, but every product in it is a yes/no bet on an event. Index Clash brings that
+        demand to real stocks, as a game of strategy.
+      </Punch>
     </div>
   );
 }
 
-function Solution() {
-  const features = [
-    { t: "Build an index in a minute", d: "Pick 3 to 8 tokenized stocks and weight them to 100%. That basket is your position.", s: "Basket builder" },
-    { t: "Stake real USDC", d: "Both players lock the same stake in the contract. Winner takes the pot minus 2%.", s: "Circle USDC" },
-    { t: "Start prices locked onchain", d: "When the challenger joins, both baskets' start prices are snapshotted in that same transaction.", s: "joinDuel" },
-    { t: "Watch the race live", d: "Both returns tick every second on the duel page, with each stock's push on its basket.", s: "Live race" },
-    { t: "Settled by the contract", d: "At the bell, the contract reads end prices and pays the higher weighted return. Anyone can trigger it.", s: "settleDuel" },
-    { t: "Safe through splits and dividends", d: "Price = Chainlink NAV × B20 multiplier, so a 2-for-1 split doesn't look like a crash.", s: "NAV × multiplier" },
+function ProblemRegulation() {
+  const rows: ReactNode[][] = [
+    ["Spain", "Blocked May 2026: investigation launched, ISPs legally mandated to cut access"],
+    ["India", "Blocked May 2026 under online gambling restrictions"],
+    ["Indonesia", "Blocked May 2026"],
+    ["Brazil", "Blocked April 2026"],
+    ["Argentina", "Suspended March 2026"],
+    ["France, Belgium, Germany, Netherlands", "Blocked (France / Belgium since 2024)"],
+    ["Australia, Switzerland, Italy, Poland, Romania, Hungary, Portugal, Taiwan, Thailand, Japan, China, Ukraine", "Restricted or blocked"],
+    ["Minnesota (USA)", "First US state to pass a law banning prediction markets"],
+    ["14 other US states", "Active legislation pending"],
   ];
   return (
     <div>
-      <H2>What we built: Index Clash, a duel arena for stock indexes.</H2>
-      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {features.map((f, i) => (
-          <Card key={f.t}>
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[13px] text-ink-3">{i + 1}</span>
-              <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3">{f.s}</span>
-            </div>
-            <h3 className="mt-3 text-[19px] font-bold leading-snug">{f.t}</h3>
-            <p className="mt-2 text-[15px] text-ink-2 leading-relaxed">{f.d}</p>
-          </Card>
-        ))}
-      </div>
+      <Display sub="1. The regulatory wipeout is happening right now">Problem</Display>
+      <p className="mt-3 text-[16px] text-ink-2 max-w-[80ch]">
+        Polymarket and Kalshi are classified as unlicensed gambling because users bet on uncertain future events for money.
+      </p>
+      <DarkTable head={["Country / Region", "Status"]} rows={rows} emphasis={0} />
     </div>
   );
 }
 
-function Workflow() {
-  const steps = [
-    { icon: Blocks, phase: "build", t: "Build an index", d: "3–8 stocks, weights to 100%, a stake and a clock.", tag: "/create" },
-    { icon: Lock, phase: "lock", t: "Lock it", d: "Approve USDC and createDuel. The duel is posted in the arena.", tag: "createDuel" },
-    { icon: Swords, phase: "join", t: "A challenger joins", d: "Their own basket and a matching stake. Start prices for both are locked.", tag: "joinDuel" },
-    { icon: Activity, phase: "race", t: "The race runs", d: "Both baskets' weighted returns tick live until the bell.", tag: "live race" },
-    { icon: Gavel, phase: "settle", t: "Contract settles", d: "End prices read onchain; higher weighted return wins. Draw refunds both.", tag: "settleDuel", key: true },
-    { icon: Wallet, phase: "paid", t: "Winner is paid", d: "Pot minus 2% straight to the winner's wallet. Same transaction.", tag: "USDC", end: true },
+function ProblemBots() {
+  return (
+    <div>
+      <Display sub="2. Retail users are getting destroyed by bots">Problem</Display>
+      <p className="mt-10 text-[17px] sm:text-[22px] font-semibold uppercase leading-snug max-w-[70ch]">
+        Bloomberg&rsquo;s April 2026 analysis of Polymarket data revealed a structural problem no UI polish can fix:
+      </p>
+      <ul className="mt-6 space-y-3 text-[20px] sm:text-[30px] leading-tight tracking-[-0.01em]">
+        {[
+          "100,000+ accounts each lost at least $1,000 on Polymarket since early 2025",
+          "That is nearly twice the number that made $1,000+",
+          "Systematic bots are the primary winners across most market categories",
+        ].map((b) => (
+          <li key={b} className="flex gap-4">
+            <span aria-hidden className="mt-3 sm:mt-4 w-2.5 h-2.5 bg-ink shrink-0" />
+            {b}
+          </li>
+        ))}
+      </ul>
+      <Punch>
+        Retail players are subsidising algorithmic traders. In Index Clash, both baskets are locked before the clock starts.
+        There&rsquo;s no order book to front-run; the better thesis wins.
+      </Punch>
+    </div>
+  );
+}
+
+function ProblemDry() {
+  return (
+    <div>
+      <Display sub="3. Existing products are one-dimensional and dry">Problem</Display>
+      <ul className="mt-10 space-y-3 text-[20px] sm:text-[32px] leading-tight tracking-[-0.01em]">
+        {[
+          "Single yes/no outcomes with no strategy expression",
+          "No social identity or reputation built around market skill",
+          "Illiquid markets that are hard to exit early",
+          "Opaque AMM pricing casual users can't easily understand",
+          "No way to play real stocks head to head",
+          "No creativity: everyone bets the same binary way",
+        ].map((b) => (
+          <li key={b} className="flex gap-4">
+            <span aria-hidden className="mt-3 sm:mt-4 w-2.5 h-2.5 bg-ink shrink-0" />
+            {b}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Versus() {
+  const white = ["NVDAc", "TSLAc", "METAc"];
+  const black = ["AAPLc", "MSFTc", "GOOGLc"];
+  const assets = useAssets();
+  const quotes = useQuery({ queryKey: ["pitch-quotes"], queryFn: () => api.quotes([...white, ...black]), refetchInterval: 5_000 });
+  const prices = useQuery({ queryKey: ["prices"], queryFn: api.snapshot });
+  const logo = (s: string) => assets.data?.find((a) => a.symbol === s)?.logoUrl;
+  const chip = (s: string) => {
+    const p = quotes.data?.quotes[s]?.price;
+    const nav = prices.data?.assets.find((a) => a.symbol === s)?.price;
+    const mv = p && nav ? Math.round((p / nav - 1) * 10_000) : null;
+    return (
+      <span className="flex flex-col items-center gap-2" key={s}>
+        <span className="rounded-full border-2 border-ink bg-paper p-2">
+          <AssetLogo symbol={s} src={logo(s)} size={64} />
+        </span>
+        <span className="text-[14px] font-semibold">{s.replace(/c$/, "")}</span>
+        <span className="font-mono text-[12px] tabular-nums text-ink-2">
+          {p ? usd(p) : "—"} <span className={mv == null || mv === 0 ? "" : mv > 0 ? "text-gain" : "text-loss"}>{bps(mv)}</span>
+        </span>
+      </span>
+    );
+  };
+  return (
+    <div>
+      <Display>Index Clash</Display>
+      <p className="mt-4 text-[17px] sm:text-[24px] font-semibold uppercase leading-tight max-w-[70ch]">
+        The first skill-based stock index duel game on Base, turning market conviction into head-to-head competition
+        instead of a boring yes/no bet.
+      </p>
+      <div className="mt-10 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-8">
+        <div className="flex flex-col items-center gap-4">
+          <span className="text-[13px] uppercase tracking-[0.08em] text-ink-2">White&rsquo;s index</span>
+          <div className="flex flex-wrap justify-center gap-6">{white.map(chip)}</div>
+        </div>
+        <div className="wide text-[72px] sm:text-[110px] font-bold leading-none text-center">
+          VS
+        </div>
+        <div className="flex flex-col items-center gap-4">
+          <span className="text-[13px] uppercase tracking-[0.08em] text-ink-2">Black&rsquo;s index</span>
+          <div className="flex flex-wrap justify-center gap-6">{black.map(chip)}</div>
+        </div>
+      </div>
+      <p className="mt-8 text-[13px] text-ink-3 text-center">Live market prices, change since each stock&rsquo;s last onchain price.</p>
+    </div>
+  );
+}
+
+function TrackFit() {
+  const ideas = [
+    { t: "Build-your-own stock indexes", us: true },
+    { t: "Covered call and put desks", us: false },
+    { t: "Borrow against your stocks", us: false },
+    { t: "Earnings prediction markets", us: false },
   ];
   return (
     <div>
-      <H2>How it works, end to end</H2>
-      <div className="relative mt-10">
-        <div aria-hidden className="hidden lg:block absolute left-0 right-0 top-[54px] h-px bg-ink" />
-        <ol className="grid sm:grid-cols-2 lg:grid-cols-6 gap-4">
-          {steps.map((s, i) => {
-            const Icon = s.icon;
-            return (
-              <li key={s.t} className="relative enter" style={{ animationDelay: `${i * 90}ms` }}>
-                <div className="text-[11px] uppercase tracking-[0.08em] text-ink-3">
-                  <span className="font-mono">{String(i + 1).padStart(2, "0")}</span> {s.phase}
-                </div>
-                <div
-                  className={`relative mt-3 w-12 h-12 inline-flex items-center justify-center border-2 ${
-                    s.key ? "bg-ink text-paper border-ink" : s.end ? "bg-gain text-paper border-gain" : "bg-paper border-ink"
-                  }`}
-                >
-                  <Icon size={22} strokeWidth={1.75} />
-                </div>
-                <div className="mt-4">
-                  <b className="text-[16px]">{s.t}</b>
-                  <p className="mt-1.5 text-[14px] text-ink-2 leading-relaxed">{s.d}</p>
-                  <span className="mt-2 inline-block font-mono text-[11px] px-1.5 py-0.5 border border-rule bg-paper">{s.tag}</span>
-                </div>
+      <Display sub="Programmable Stock Markets: create net-new stock market primitives, e.g. custom portfolios, indexes, structured products, financing tools, prediction markets.">
+        Built for the track
+      </Display>
+      <div className="mt-8 grid md:grid-cols-[1fr_1.2fr] gap-6 items-start">
+        <div>
+          <div className="text-[12px] uppercase tracking-[0.08em] text-ink-3">Base&rsquo;s own ideas to build</div>
+          <ul className="mt-3 border-t-2 border-ink">
+            {ideas.map((i) => (
+              <li key={i.t} className={`flex items-center justify-between gap-4 py-3 px-3 border-b border-rule text-[17px] ${i.us ? "bg-ink text-paper font-semibold" : "text-ink-2"}`}>
+                {i.t}
+                {i.us && <span className="text-[11px] uppercase tracking-[0.08em] px-2 py-0.5 bg-paper text-ink">this is us</span>}
               </li>
-            );
-          })}
-        </ol>
-      </div>
-      <div className="mt-8 flex flex-wrap gap-5 text-[13px] text-ink-2">
-        <span className="inline-flex items-center gap-2">
-          <i className="inline-block w-3 h-3 border-2 border-ink bg-paper" /> player action
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <i className="inline-block w-3 h-3 bg-ink" /> decided by the contract, not a person
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <i className="inline-block w-3 h-3 bg-gain" /> money to the winner
-        </span>
+            ))}
+          </ul>
+        </div>
+        <div className="grid gap-3">
+          {[
+            ["A net-new primitive", "Custom stock indexes that duel each other: a weighted basket becomes a position you can stake on and compete with."],
+            ["Built on the tokenized stocks stack", "Prices are NAV × the token's multiplier, the same reference values Base's Tokenized Stocks API exposes, so returns survive splits and dividends."],
+            ["Market infrastructure, onchain", "IndexRegistry.getPrice() is reusable price infrastructure; settlement runs entirely in the contract."],
+          ].map(([t, d]) => (
+            <div key={t} className="border border-ink bg-paper p-5">
+              <h3 className="text-[18px] font-bold">{t}</h3>
+              <p className="mt-1.5 text-[15px] text-ink-2 leading-relaxed">{d}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
-function Unique() {
-  const Y = "✓";
-  const N = "—";
-  const cols = ["Strategy to express", "Head-to-head game", "Real stakes", "Result verifiable onchain", "Split / dividend safe"];
-  const rows: string[][] = [
-    ["Prediction markets", "yes / no", N, Y, "resolver", N],
-    ["Trading apps", "single trades", N, Y, N, "broker"],
-    ["Fantasy / paper trading", Y, Y, N, N, N],
-    ["Index Clash", "3–8 stock index", Y, "USDC", Y, Y],
-  ];
-  const points = [
-    ["Your index is your move", "A weighted basket is a real thesis, not a coin flip on one event."],
-    ["The chain keeps score", "Start and end prices are read by the contract. No operator, no resolver."],
-    ["Money can't get stuck", "Cancel while open, refund on oracle outage, full refund on a draw."],
+function Built() {
+  const steps = [
+    ["Build your index", "e.g. 40% NVDAc, 35% TSLAc, 25% METAc: 3 to 8 real tokenized stocks"],
+    ["Stake USDC", "No premium, no house: your stake goes into the contract's escrow"],
+    ["Opponent builds theirs and matches the stake", "Start prices for both indexes are locked onchain the moment they join"],
+    ["After the clock: the best-performing index wins", "The contract reads end prices and pays the pot minus 2%. A draw refunds both."],
   ];
   return (
     <div>
-      <H2>Why Index Clash is different</H2>
-      <div className="mt-8 overflow-x-auto">
-        <table className="w-full min-w-[760px] text-[14px] tabular-nums border-t-2 border-ink">
-          <thead>
-            <tr className="text-left text-[12px] text-ink-3">
-              <th className="py-3 pr-3 font-normal" />
-              {cols.map((c) => (
-                <th key={c} className="py-3 pr-3 font-normal">
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const us = r[0] === "Index Clash";
-              return (
-                <tr key={r[0]} className={`border-t border-rule ${us ? "bg-ink text-paper font-semibold" : ""}`}>
-                  {r.map((c, i) => (
-                    <td key={i} className={`py-3 pr-3 ${i === 0 ? "pl-3" : ""} ${!us && c === N ? "text-ink-3" : ""}`}>
-                      {c}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <div className="mt-6 grid md:grid-cols-3 gap-3">
-        {points.map(([t, d]) => (
-          <Card key={t}>
-            <h3 className="text-[18px] font-bold">{t}</h3>
-            <p className="mt-2 text-[15px] text-ink-2 leading-relaxed">{d}</p>
-          </Card>
+      <Display sub="Index Clash: create custom stock indexes and compete instead of boring yes / no">We&rsquo;ve built</Display>
+      <div className="mt-6 text-[18px] text-ink-2">How it works:</div>
+      <ol className="mt-4 space-y-4">
+        {steps.map(([t, d], i) => (
+          <li key={t} className="grid grid-cols-[48px_1fr] gap-4 items-baseline">
+            <span className="wide text-[34px] font-bold leading-none">{i + 1}.</span>
+            <span>
+              <span className="block text-[22px] sm:text-[30px] font-semibold leading-tight tracking-[-0.01em]">{t}</span>
+              <span className="block mt-1 text-[15px] sm:text-[17px] text-ink-2">{d}</span>
+            </span>
+          </li>
         ))}
-      </div>
+      </ol>
+      <p className="mt-10 wide text-[26px] sm:text-[40px] font-bold leading-tight tracking-[-0.02em]">
+        Winner takes the pot. Loser loses the stake. Simple.
+      </p>
+      <p className="mt-2 text-[14px] text-ink-3">5 + 5 USDC pot → winner receives 9.80 USDC · settled by the contract, triggerable by anyone</p>
     </div>
   );
 }
 
-function TryIt() {
+function Demo() {
+  return (
+    <div className="flex flex-col items-center justify-center text-center min-h-[64vh]">
+      <div aria-hidden className="w-full h-px bg-ink mb-16" />
+      <h2 className="wide text-[96px] sm:text-[160px] font-bold leading-none tracking-[-0.04em]">Demo</h2>
+      <a
+        href={`https://${SITE}`}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-12 inline-flex items-center gap-3 h-14 px-7 bg-ink text-paper text-[18px] font-semibold no-underline hover:bg-[#2c2f32] transition-colors"
+      >
+        {SITE}
+        <ArrowRight size={20} />
+      </a>
+      <p className="mt-4 text-[14px] text-ink-3">Live on Base Sepolia · create a 1-minute duel and race it</p>
+    </div>
+  );
+}
+
+function Thanks() {
   const links = [
     { k: "Play", v: SITE, href: `https://${SITE}` },
     { k: "Contract", v: `IndexDuel ${INDEX_DUEL.slice(0, 6)}…${INDEX_DUEL.slice(-4)}`, href: `https://sepolia.basescan.org/address/${INDEX_DUEL}` },
-    { k: "API", v: "base-s1cd.onrender.com", href: "https://base-s1cd.onrender.com/api/health" },
     { k: "Code", v: "github.com/AZAR2305/Base", href: "https://github.com/AZAR2305/Base" },
   ];
   return (
-    <div className="flex flex-col justify-center min-h-[58vh]">
-      <H2>Live on Base Sepolia. Build an index and clash.</H2>
-      <p className="mt-4 text-[17px] text-ink-2 max-w-[60ch] leading-relaxed">
-        Connect a wallet, grab test USDC from faucet.circle.com, create a 1-minute duel and send the link to an opponent.
-      </p>
-      <div className="mt-10 grid sm:grid-cols-2 gap-3 max-w-[900px]">
+    <div className="flex flex-col items-center justify-center text-center min-h-[64vh]">
+      <h2 className="wide text-[96px] sm:text-[150px] font-bold leading-[0.9] tracking-[-0.04em]">
+        Thank
+        <br />
+        you
+      </h2>
+      <div className="mt-12 flex flex-wrap justify-center gap-3">
         {links.map((l) => (
-          <a key={l.k} href={l.href} target="_blank" rel="noreferrer" className="group border border-ink bg-paper p-5 no-underline text-ink hover:bg-ink hover:text-paper transition-colors">
+          <a key={l.k} href={l.href} target="_blank" rel="noreferrer" className="group border border-ink bg-paper px-5 py-3 no-underline text-ink hover:bg-ink hover:text-paper transition-colors text-left">
             <div className="text-[11px] uppercase tracking-[0.08em] text-ink-3 group-hover:text-paper/70">{l.k}</div>
-            <div className="mt-1 text-[18px] font-semibold font-mono break-all">{l.v}</div>
+            <div className="mt-0.5 text-[15px] font-semibold font-mono">{l.v}</div>
           </a>
         ))}
       </div>
-      <p className="mt-10 text-[14px] text-ink-3">Solidity · Foundry · Next.js · RainbowKit · wagmi · viem · Node · Render · Vercel</p>
     </div>
   );
 }
 
 const SLIDES: { title: string; render: () => ReactNode }[] = [
-  { title: "Index Clash", render: () => <Intro /> },
-  { title: "By the numbers", render: () => <Numbers /> },
-  { title: "The problem", render: () => <Problem /> },
-  { title: "The solution", render: () => <Solution /> },
-  { title: "Workflow", render: () => <Workflow /> },
-  { title: "Why it's different", render: () => <Unique /> },
-  { title: "Try it", render: () => <TryIt /> },
+  { title: "Index Clash", render: () => <Title /> },
+  { title: "Market opportunity", render: () => <Market /> },
+  { title: "Problem: regulation", render: () => <ProblemRegulation /> },
+  { title: "Problem: bots", render: () => <ProblemBots /> },
+  { title: "Problem: dry products", render: () => <ProblemDry /> },
+  { title: "Index Clash", render: () => <Versus /> },
+  { title: "Track fit", render: () => <TrackFit /> },
+  { title: "We've built", render: () => <Built /> },
+  { title: "Demo", render: () => <Demo /> },
+  { title: "Thank you", render: () => <Thanks /> },
 ];
 
 // ---------------------------------------------------------------- deck
@@ -361,7 +423,11 @@ export default function PitchPage() {
   return (
     // Covers the site nav and footer: the deck is its own full screen.
     <div ref={deck} className="fixed inset-0 z-[60] bg-ground overflow-y-auto flex flex-col" aria-roledescription="slide deck">
-      <section key={i} className="flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-10 pt-10 sm:pt-14 pb-28 enter" aria-label={`Slide ${i + 1} of ${total}: ${SLIDES[i].title}`}>
+      <section
+        key={i}
+        className="flex-1 w-full max-w-[1240px] mx-auto px-5 sm:px-10 pt-10 sm:pt-12 pb-28 enter"
+        aria-label={`Slide ${i + 1} of ${total}: ${SLIDES[i].title}`}
+      >
         {i > 0 && (
           <Eyebrow n={i + 1} total={total}>
             {SLIDES[i].title}
@@ -371,7 +437,7 @@ export default function PitchPage() {
       </section>
 
       <div className="fixed bottom-0 inset-x-0 z-[61] border-t border-rule bg-ground/95 backdrop-blur-[4px]">
-        <div className="max-w-[1180px] mx-auto px-5 sm:px-10 h-16 flex items-center gap-4">
+        <div className="max-w-[1240px] mx-auto px-5 sm:px-10 h-16 flex items-center gap-4">
           <button
             onClick={() => go(i - 1)}
             disabled={i === 0}
@@ -380,10 +446,10 @@ export default function PitchPage() {
           >
             <ArrowLeft size={18} />
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {SLIDES.map((s, n) => (
               <button
-                key={s.title}
+                key={n}
                 onClick={() => go(n)}
                 title={s.title}
                 aria-label={`Slide ${n + 1}: ${s.title}`}
@@ -400,7 +466,9 @@ export default function PitchPage() {
           >
             <ArrowRight size={18} />
           </button>
-          <span className="ml-auto hidden sm:inline text-[12px] text-ink-3">← → to move · F for fullscreen</span>
+          <span className="ml-auto hidden sm:inline text-[12px] text-ink-3 font-mono tabular-nums">
+            {i + 1} / {total} · ← → to move · F for fullscreen
+          </span>
           <Link href="/" className="text-[13px] text-ink-2 ml-auto sm:ml-4">
             Open the app
           </Link>

@@ -43,13 +43,18 @@ All contracts are source-verified on [Sourcify](https://sourcify.dev).
 
 | # | Slide | The point |
 |---|---|---|
-| 1 | **Index Clash** | Head-to-head stock index duels on Base, built on Coinbase tokenized stocks, Chainlink NAV × B20 multiplier, and Base. |
-| 2 | **By the numbers** | 10 real US stocks · 1-minute minimum clock · 2% fee, nothing on a draw · 0 people decide the winner. |
-| 3 | **The problem** | Prediction markets are yes/no; trading is solitary and speed-bound; someone always has to say who won. |
-| 4 | **The solution** | Build an index, stake USDC, start prices locked onchain, a live race, settlement by the contract, split- and dividend-safe pricing. |
-| 5 | **Workflow** | Build → Lock → Join → Race → Settle → Paid. The settle step is decided by the contract, not a person. |
-| 6 | **Why it's different** | Against prediction markets, trading apps and fantasy/paper trading: strategy depth, head-to-head, real stakes, verifiable result, corporate-action safety. |
-| 7 | **Try it** | Live app, contract, API and code links. |
+| 1 | **Index Clash** | "BUILD. CLASH. WIN." Built on Base × Coinbase tokenized stocks × Chainlink NAV × Circle USDC. |
+| 2 | **Market opportunity** | Prediction markets show people want to play markets: $44–51B volume in 2025, Bernstein's $1T/year by 2030 forecast, 82.3% casual retail. Every product is a yes/no bet. |
+| 3 | **Problem 1: regulation** | Event-betting platforms are being blocked country by country as unlicensed gambling. |
+| 4 | **Problem 2: bots** | Bloomberg (Apr 2026): 100,000+ Polymarket accounts lost $1,000+, twice those that made it; bots win. Index Clash locks both baskets before the clock, so there's no order book to front-run. |
+| 5 | **Problem 3: dry products** | Yes/no only, no reputation for skill, illiquid, opaque pricing, no way to play real stocks head to head. |
+| 6 | **Index Clash** | The first skill-based stock index duel game on Base. White's index VS Black's index, with live prices. |
+| 7 | **Track fit** | Base's Programmable Stock Markets ideas list starts with "Build-your-own stock indexes": that's this product, built on NAV × multiplier. |
+| 8 | **We've built** | Build your index → stake USDC → opponent builds and matches → best index wins the pot minus 2%. |
+| 9 | **Demo** | Live on Base Sepolia at index-clash.vercel.app. |
+| 10 | **Thank you** | App, contract and code links. |
+
+Market and problem figures come from the team's research deck and are shown with their sources on the slides.
 
 **One-liner:** *Build an index of real stocks, stake USDC, and clash head to head. The contract reads the prices and
 pays the better basket.*
