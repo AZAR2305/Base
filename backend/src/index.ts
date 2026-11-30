@@ -11,6 +11,7 @@ import { buildLeaderboard, playerStats } from './leaderboard.js';
 import { execute, keeperStatus, startKeeper } from './keeper.js';
 import { relayerStatus, startRelayer } from './relayer.js';
 import { getHistory, startHistory } from './history.js';
+import { liveLegs, liveReturn, liveSeries, quotesStatus, quoteTable, startQuotes, watch } from './quotes.js';
 
 const app = express();
 app.use(cors({ origin: config.corsOrigin === '*' ? true : config.corsOrigin.split(',') }));
@@ -159,6 +160,63 @@ app.get(
   }),
 );
 
+// Live market view polled every second by the duel screen. The duel itself is re-read at most every 3 s.
+const duelCache = new Map<number, { at: number; duel: NonNullable<Awaited<ReturnType<typeof getDuel>>> }>();
+async function cachedDuel(id: number) {
+  const hit = duelCache.get(id);
+  if (hit && Date.now() - hit.at < 3_000) return hit.duel;
+  const duel = await getDuel(id);
+  if (duel) duelCache.set(id, { at: Date.now(), duel });
+  return duel;
+}
+
+/**
+ * Indicative live returns from market quotes (not settlement). `?series=1` adds the per-minute
+ * series since the start so a freshly opened page can draw the whole race, then append ticks.
+ */
+app.get(
+  '/api/duels/:id/live',
+  route(async (req, res) => {
+    const duel = await cachedDuel(intParam(req.params.id, 'id'));
+    if (!duel) throw new HttpError(404, 'duel not found');
+    const white = duel.creatorIndex.map((l) => ({ symbol: l.symbol, weightBps: l.weightBps }));
+    const black = duel.opponentIndex.map((l) => ({ symbol: l.symbol, weightBps: l.weightBps }));
+    watch([...white, ...black].map((l) => l.symbol));
+    const status = quotesStatus();
+    if (duel.status !== 'ACTIVE' || !duel.startTime) {
+      res.json({ success: true, duelId: duel.id, status: duel.status, marketState: status.marketState, source: status.source });
+      return;
+    }
+    const startMs = duel.startTime * 1000;
+    const endMs = Math.min(Date.now(), (duel.endTime ?? 0) * 1000 || Date.now());
+    const bellMs = (duel.endTime ?? 0) * 1000 || Infinity;
+    const wl = liveLegs(white, startMs, bellMs);
+    const bl = liveLegs(black, startMs, bellMs);
+    const asOf = Math.max(0, ...[...wl, ...bl].map((l) => l.quoteTs ?? 0));
+    res.json({
+      success: true,
+      duelId: duel.id,
+      status: duel.status,
+      source: status.source,
+      marketState: status.marketState,
+      asOf,
+      creatorReturnBps: liveReturn(wl),
+      opponentReturnBps: liveReturn(bl),
+      legs: { creator: wl, opponent: bl },
+      nav: duel.live ? { creatorReturnBps: duel.live.creatorReturnBps, opponentReturnBps: duel.live.opponentReturnBps } : null,
+      series: req.query.series ? liveSeries(white, black, startMs, endMs) : undefined,
+    });
+  }),
+);
+
+app.get(
+  '/api/quotes',
+  route(async (req, res) => {
+    if (typeof req.query.symbols === 'string') watch(req.query.symbols.split(','));
+    res.json({ success: true, ...quotesStatus(), quotes: quoteTable() });
+  }),
+);
+
 /**
  * Manual settlement trigger (testing / "Settle now" button). settleDuel is permissionless onchain, so
  * this only spends the keeper's gas; guard it with ADMIN_API_TOKEN in production.
@@ -256,6 +314,7 @@ app.listen(config.port, () => {
 
   startIndexer();
   startHistory();
+  startQuotes();
   void startKeeper();
   void startRelayer().catch((e) => console.warn('[relayer] failed to start:', (e as Error).message));
   void getPrices()
