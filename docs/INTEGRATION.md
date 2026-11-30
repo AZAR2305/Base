@@ -78,7 +78,7 @@ Base URL: `http://localhost:3001`. Every response has `success: boolean`, and er
 ```json
 { "chainId": 84532, "contracts": { "indexDuel": "0x…", "indexRegistry": "0x…", "duelRegistry": "0x…", "stakeToken": "0x…" },
   "duelCount": 12, "feeBps": 200, "paused": false, "explorer": "https://sepolia.basescan.org",
-  "limits": { "minStakeUsdc": 1, "minDurationSec": 300, "maxDurationSec": 2592000, "maxJoinWindowSec": 604800, "settlementGracePeriodSec": 604800 } }
+  "limits": { "minStakeUsdc": 1, "minDurationSec": 60, "maxDurationSec": 2592000, "maxJoinWindowSec": 604800, "settlementGracePeriodSec": 604800 } }
 ```
 
 ### `GET /api/assets`: the Index Builder catalog

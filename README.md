@@ -8,7 +8,7 @@ Settlement is computed **fully onchain** from Chainlink NAV feeds × the live B2
 
 Built for the Base **Stocks Maxxing Season** hackathon, *Programmable Stock Markets* track.
 
-> Work in progress. The frontend is not in this repo yet.
+> Frontend: `frontend/` (Next.js + RainbowKit). See `frontend/README.md`.
 
 ## How a duel works
 
@@ -84,6 +84,7 @@ only in `contracts/test/`.
 | `backend/` | Node 22 + Express + viem: price API, duel reads, event indexer, leaderboard, settlement keeper, NAV relayer, registry seeder |
 | `abi/` | Generated contract ABIs for the frontend |
 | `docs/INTEGRATION.md` | Contract call sequence and REST response shapes |
+| `frontend/` | Next.js app: arena, index builder, duel pages, standings |
 
 ### Contracts
 
