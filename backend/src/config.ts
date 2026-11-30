@@ -106,6 +106,12 @@ export const config = {
    */
   relayerEnabled: envBool('RELAYER_ENABLED', net.chainId !== 8453 && Boolean(keeperKey)),
   relayerPollMs: envInt('RELAYER_POLL_MS', 60_000),
+  /**
+   * Testnet only. `nav` (default) relays Coinbase's NAV, which moves only when a new NAV prints.
+   * `market` relays the live market price of stocks in duels being watched, so short demo duels
+   * actually move and settle on real price changes. Never used on mainnet.
+   */
+  relaySource: (net.chainId !== 8453 && env('RELAY_SOURCE') === 'market' ? 'market' : 'nav') as 'nav' | 'market',
   /** Max token-price move per relayed round, set on newly deployed relay feeds (bps). */
   relayMaxDeviationBps: envInt('RELAY_MAX_DEVIATION_BPS', 2_500),
 } as const;

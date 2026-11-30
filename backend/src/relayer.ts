@@ -19,6 +19,7 @@ import { fetchAllTokens, type TokenRecord } from './coinbase.js';
 import { getAssets, type Asset } from './prices.js';
 import { navRelayFeedAbi } from './abi/index.js';
 import { revertName } from './keeper.js';
+import { freshQuote, watch, watchedSymbols } from './quotes.js';
 
 let running = false;
 let lastRunAt = 0;
@@ -28,12 +29,18 @@ let feedCount = 0;
 let disabledReason: string | null = null;
 const rejected = new Map<string, string>();
 
-async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint): Promise<void> {
-  if (typeof rec.nav_price !== 'number' || !(rec.nav_price > 0)) return;
+async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint, market?: number): Promise<void> {
+  // Market mode (testnet demo): the live market price of the underlying, stamped at the current block.
+  const navPrice = market ?? rec.nav_price;
+  if (typeof navPrice !== 'number' || !(navPrice > 0)) return;
 
-  const targetAnswer = BigInt(Math.round(rec.nav_price * 1e8));
+  const targetAnswer = BigInt(Math.round(navPrice * 1e8));
   const targetMult = parseUnits(String(rec.multiplier ?? 1), 18);
-  const apiTs = rec.nav_price_updated_at ? BigInt(Math.floor(Date.parse(rec.nav_price_updated_at) / 1000)) : 0n;
+  const apiTs = market
+    ? chainNow
+    : rec.nav_price_updated_at
+      ? BigInt(Math.floor(Date.parse(rec.nav_price_updated_at) / 1000))
+      : 0n;
 
   const [[, answer, , updatedAt], mult] = await Promise.all([
     publicClient.readContract({ address: asset.feed, abi: navRelayFeedAbi, functionName: 'latestRoundData' }),
@@ -61,7 +68,7 @@ async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint): Promi
     posts++;
     rejected.delete(asset.symbol);
     console.log(
-      `[relayer] ${asset.symbol} NAV ${Number(answer) / 1e8} -> ${rec.nav_price}` +
+      `[relayer] ${asset.symbol} ${market ? 'market' : 'NAV'} ${Number(answer) / 1e8} -> ${navPrice}` +
         (mult !== targetMult ? `, multiplier -> ${rec.multiplier ?? 1}` : '') +
         ` @ ${new Date(Number(ts) * 1000).toISOString()} ${txUrl(hash)}`,
     );
@@ -90,13 +97,27 @@ async function tick(): Promise<void> {
     const byAddress = new Map(tokens.map((t) => [t.contract_address.toLowerCase(), t]));
     const relayed = assets.filter((a) => a.relayed);
     feedCount = relayed.length;
+    if (config.relaySource === 'market') {
+      // Every listed stock stays on live prices, so a challenger's picks are already live when they
+      // join and the start snapshot never mixes stale NAV with market prices.
+      watch(relayed.map((a) => a.symbol));
+    }
+    const watched = new Set(config.relaySource === 'market' ? watchedSymbols() : []);
     for (const asset of relayed) {
       const rec = byAddress.get(asset.token.toLowerCase());
       if (!rec) {
         console.warn(`[relayer] ${asset.symbol} (${asset.token}) not in the Coinbase catalog`);
         continue;
       }
-      await relayOne(asset, rec, block.timestamp);
+      // Market mode posts live prices only for stocks in duels someone is watching; the rest keep NAV.
+      let market = watched.has(asset.symbol) ? freshQuote(asset.symbol)?.price : undefined;
+      // A market price far from NAV means the ticker isn't the same security (e.g. SNDK): keep NAV.
+      if (market && rec.nav_price && Math.abs(market / rec.nav_price - 1) > 0.2) market = undefined;
+      // In market mode a stale-quote or unwatched feed keeps its last price rather than snapping back to NAV.
+      if (config.relaySource === 'market' && market === undefined && watched.has(asset.symbol) && freshQuote(asset.symbol)) {
+        // mismatched ticker: fall through and relay NAV as usual
+      } else if (config.relaySource === 'market' && market === undefined) continue;
+      await relayOne(asset, rec, block.timestamp, market);
     }
     lastError = null;
   } catch (err) {
@@ -134,7 +155,7 @@ export async function startRelayer(): Promise<void> {
       console.warn(`[relayer] OFF — ${disabledReason}`);
       return;
     }
-    console.log(`[relayer] ON — relaying ${relayed.length} NAV feeds from the Coinbase API every ${config.relayerPollMs / 1000}s`);
+    console.log(`[relayer] ON — relaying ${relayed.length} feeds every ${config.relayerPollMs / 1000}s, source: ${config.relaySource === "market" ? "live market price for watched duels (testnet demo)" : "Coinbase NAV"}`);
   }
   disabledReason = null;
   await tick();
@@ -149,6 +170,7 @@ export function relayerStatus() {
     lastRunAt,
     lastError,
     posts,
+    source: config.relaySource,
     rejected: Object.fromEntries(rejected),
   };
 }
