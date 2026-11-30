@@ -36,6 +36,26 @@ All contracts are source-verified on [Sourcify](https://sourcify.dev).
 
 ---
 
+## Pitch
+
+> **▶ Pitch deck: [index-clash.vercel.app/pitch](https://index-clash.vercel.app/pitch)**. Web slides: ← → to
+> move, **F** for fullscreen, `/pitch#3` links straight to a slide.
+
+| # | Slide | The point |
+|---|---|---|
+| 1 | **Index Clash** | Head-to-head stock index duels on Base, built on Coinbase tokenized stocks, Chainlink NAV × B20 multiplier, and Base. |
+| 2 | **By the numbers** | 10 real US stocks · 1-minute minimum clock · 2% fee, nothing on a draw · 0 people decide the winner. |
+| 3 | **The problem** | Prediction markets are yes/no; trading is solitary and speed-bound; someone always has to say who won. |
+| 4 | **The solution** | Build an index, stake USDC, start prices locked onchain, a live race, settlement by the contract, split- and dividend-safe pricing. |
+| 5 | **Workflow** | Build → Lock → Join → Race → Settle → Paid. The settle step is decided by the contract, not a person. |
+| 6 | **Why it's different** | Against prediction markets, trading apps and fantasy/paper trading: strategy depth, head-to-head, real stakes, verifiable result, corporate-action safety. |
+| 7 | **Try it** | Live app, contract, API and code links. |
+
+**One-liner:** *Build an index of real stocks, stake USDC, and clash head to head. The contract reads the prices and
+pays the better basket.*
+
+---
+
 ## About the Name
 
 **Index Clash** says exactly what happens in the game:
