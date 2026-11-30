@@ -162,7 +162,7 @@ contract IndexDuel is Ownable2Step, Pausable, ReentrancyGuard {
         // Sensible defaults for a 6-decimal stablecoin; tune with setLimits().
         _setLimits({
             minStake_: 1e6, // 1 USDC
-            minDuration_: 5 minutes,
+            minDuration_: 1 minutes, // short clocks for quick duels; tune with setLimits()
             maxDuration_: 30 days,
             maxJoinWindow_: 7 days,
             settlementGracePeriod_: 7 days

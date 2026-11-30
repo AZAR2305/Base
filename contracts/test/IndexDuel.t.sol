@@ -45,11 +45,18 @@ contract IndexDuelTest is Fixture {
         vm.startPrank(alice);
         vm.expectRevert(abi.encodeWithSelector(IndexDuel.StakeTooLow.selector, 0.5e6, 1e6));
         duel.createDuel(idx, 0.5e6, DURATION, JOIN_WINDOW);
-        vm.expectRevert(abi.encodeWithSelector(IndexDuel.InvalidDuration.selector, uint64(1 minutes)));
-        duel.createDuel(idx, STAKE, 1 minutes, JOIN_WINDOW);
+        vm.expectRevert(abi.encodeWithSelector(IndexDuel.InvalidDuration.selector, uint64(30 seconds)));
+        duel.createDuel(idx, STAKE, 30 seconds, JOIN_WINDOW);
         vm.expectRevert(abi.encodeWithSelector(IndexDuel.InvalidJoinWindow.selector, uint64(0)));
         duel.createDuel(idx, STAKE, DURATION, 0);
         vm.stopPrank();
+    }
+
+    function test_Create_OneMinuteClockIsTheMinimum() public {
+        assertEq(duel.minDuration(), 1 minutes);
+        vm.prank(alice);
+        uint256 id = duel.createDuel(_aliceIndex(), STAKE, 1 minutes, JOIN_WINDOW);
+        assertEq(duel.getDuel(id).duration, 1 minutes);
     }
 
     // ────────────────────────────── join ───────────────────────────────
