@@ -457,7 +457,7 @@ Backend on Render, frontend on Vercel. Step-by-step settings and every environme
 | SPCXc | Space Exploration Technologies Corp. | High beta |
 
 <details>
-<parameter name="summary">B20 addresses and Base Sepolia relay feeds</summary>
+<summary>B20 addresses and Base Sepolia relay feeds</summary>
 
 | Asset | B20 address (asset id) | `NavRelayFeed` (Base Sepolia) |
 | --- | --- | --- |
