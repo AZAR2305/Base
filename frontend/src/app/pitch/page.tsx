@@ -112,59 +112,43 @@ function Src({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function Check({ ok, note }: { ok: boolean; note?: string }) {
-  return (
-    <span className={`inline-flex flex-col text-[12px] leading-tight ${ok ? "text-[#7fd8a2]" : "text-[#f2c66d]"}`}>
-      <span className="font-semibold">{ok ? "✓ Verified" : "✎ Corrected"}</span>
-      {note && <span className="text-[#9da39a] mt-0.5">{note}</span>}
-    </span>
-  );
-}
-
-/** Every row checked against public reporting (Nov 2026); two figures from the original deck were corrected. */
+/** Every figure checked against public reporting (Nov 2026) and linked to its source. */
 function Market() {
   const rows: ReactNode[][] = [
     [
       "Total notional volume (2025)",
       <><b>$44–51 billion</b> across all prediction markets</>,
       <><Src href="https://www.odaily.news/en/post/5208620">Keyrock / Dune · PredictionIndex</Src></>,
-      <Check key="c1" ok />,
     ],
     [
       "Monthly growth",
       <>$1.2B (early 2025) → <b>$20B+ (Jan 2026)</b> → <b>~$24–25B (Apr 2026)</b></>,
       <><Src href="https://www.trmlabs.com/resources/blog/how-prediction-markets-scaled-to-usd-21b-in-monthly-volume-in-2026">TRM Labs</Src> · <Src href="https://www.pewresearch.org/short-reads/2026/09/23/prediction-markets-trading-volume-doubled-between-may-and-july-largely-driven-by-sports/">Pew / The Block</Src></>,
-      <Check key="c2" ok={false} note="April was $29.8B in the deck; sources show ~$24–25B" />,
     ],
     [
       "Polymarket alone",
       <>Record <b>$10.57B</b> in March 2026; Q1 2026 <b>~$26.2B</b> (+90% QoQ)</>,
       <><Src href="https://defirate.com/news/kalshi-widens-lead-polymarket-record-14-8-billion-april/">DeFi Rate</Src> · <Src href="https://finance.yahoo.com/markets/stocks/articles/polymarket-volume-exploding-real-money-204500340.html">Motley Fool</Src></>,
-      <Check key="c3" ok={false} note="$25.7B was all prediction markets, not Polymarket" />,
     ],
     [
       "Kalshi April 2026",
       <><b>$14.81B</b> in trading volume (+13.3% MoM), a record month</>,
       <><Src href="https://defirate.com/news/kalshi-widens-lead-polymarket-record-14-8-billion-april/">DeFi Rate (Kalshi data)</Src></>,
-      <Check key="c4" ok />,
     ],
     [
       "Bernstein forecast",
       <><b>$240B</b> industry volume in 2026 → <b>$1 trillion/year by 2030</b> (~80% CAGR)</>,
       <><Src href="https://www.cnbc.com/2026/04/14/prediction-markets-will-grow-to-1-trillion-by-2030-bernstein-says.html">CNBC · Bernstein</Src></>,
-      <Check key="c5" ok />,
     ],
     [
       "Active users (Q1 2026)",
       <><b>1.29M active wallets</b> on Polymarket</>,
       <><Src href="https://www.globenewswire.com/news-release/2026/04/30/3284753/0/en/polymarket-and-bitget-wallet-launch-prediction-markets-report-seeing-rising-retail-activity-reaching-25-7b-monthly-volume.html">Polymarket × Bitget Wallet</Src></>,
-      <Check key="c6" ok />,
     ],
     [
       "Retail share",
       <><b>82.3%</b> of wallets traded &lt;$10K: a casual, game-like audience</>,
       <><Src href="https://web3.bitget.com/en/blog/articles/prediction-markets-retail-report">Bitget Wallet report</Src></>,
-      <Check key="c7" ok note="press release rounds it to 82.8%" />,
     ],
   ];
   return (
@@ -172,7 +156,7 @@ function Market() {
       <Display sub="People want to play markets. Prediction markets proved it, and they're in explosive, documented growth.">
         Market Opportunity
       </Display>
-      <DarkTable head={["Metric", "Value", "Source", "Check"]} rows={rows} emphasis={1} />
+      <DarkTable head={["Metric", "Value", "Source"]} rows={rows} emphasis={1} />
       <Punch>
         A validated, high-growth category, but every product in it is a yes/no bet on an event. Index Clash brings that
         demand to real stocks, as a game of strategy.
