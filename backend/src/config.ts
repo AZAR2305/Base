@@ -71,7 +71,25 @@ const network = (env('NETWORK') ?? 'base-sepolia') as Network;
 if (!(network in NETWORKS)) throw new Error(`NETWORK must be one of ${Object.keys(NETWORKS).join(', ')}`);
 const net = NETWORKS[network];
 
-const keeperKey = env('KEEPER_PRIVATE_KEY') as Hex | undefined;
+/**
+ * Accepts a key with or without 0x, and tolerates surrounding quotes or spaces (common when pasting into
+ * a host's env editor). An invalid key disables the keeper/relayer with a clear log line instead of
+ * crashing the whole API on boot. The key itself is never logged.
+ */
+function readPrivateKey(name: string): Hex | undefined {
+  const raw = env(name);
+  if (!raw) return undefined;
+  const v = raw.trim().replace(/^['"]|['"]$/g, '').trim();
+  const hex = v.startsWith('0x') || v.startsWith('0X') ? v.slice(2) : v;
+  if (/^[0-9a-fA-F]{64}$/.test(hex)) return `0x${hex}` as Hex;
+  console.error(
+    `[config] ${name} is set but is not a valid private key (expected 0x + 64 hex characters, got ${v.length} characters). ` +
+      `Keeper and relayer stay OFF until it is fixed.`,
+  );
+  return undefined;
+}
+
+const keeperKey = readPrivateKey('KEEPER_PRIVATE_KEY');
 const deployment = loadDeployment(net.chainId);
 
 export const config = {
