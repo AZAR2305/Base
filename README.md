@@ -23,9 +23,9 @@ All contracts are source-verified on [Sourcify](https://sourcify.dev).
 | Service | URL |
 |---|---|
 | Backend API (Render) | https://base-s1cd.onrender.com, e.g. [`/api/health`](https://base-s1cd.onrender.com/api/health) |
-| Frontend (Vercel) | see [docs/DEPLOY.md](docs/DEPLOY.md) |
+| Frontend (Vercel) | **https://index-clash.vercel.app** |
 
-> Explorer: [sepolia.basescan.org](https://sepolia.basescan.org)
+> **Try it:** [index-clash.vercel.app](https://index-clash.vercel.app) · Explorer: [sepolia.basescan.org](https://sepolia.basescan.org)
 
 ---
 
