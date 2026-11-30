@@ -1,9 +1,15 @@
-# StockDuel: Build. Stake. Duel.
+# Index Clash: Build. Stake. Clash.
 
 > **Base Stocks Maxxing Season: Programmable Stock Markets track**
 >
 > *Head-to-head index duels over Coinbase tokenized US stocks on Base. Build a weighted basket, stake USDC, and
 > let the contract decide whose basket performed better.*
+
+<p>
+  <a href="https://index-clash.vercel.app"><b>▶ Play now: index-clash.vercel.app</b></a>
+  &nbsp;·&nbsp; <a href="https://base-s1cd.onrender.com/api/health">API status</a>
+  &nbsp;·&nbsp; <a href="https://sepolia.basescan.org/address/0x7b3fdB57F29492CDce2905d0e4aC74876B1F173D">Contract on Basescan</a>
+</p>
 
 ---
 
@@ -20,18 +26,36 @@ All contracts are source-verified on [Sourcify](https://sourcify.dev).
 | `DuelRegistry` | [`0xfCbaAB2c40576bb528e787626Ae2DA84c7f1F88E`](https://sepolia.basescan.org/address/0xfCbaAB2c40576bb528e787626Ae2DA84c7f1F88E) |
 | Stake token (Circle USDC) | [`0x036CbD53842c5426634e7929541eC2318f3dCF7e`](https://sepolia.basescan.org/address/0x036CbD53842c5426634e7929541eC2318f3dCF7e) |
 
-| Service | URL |
-|---|---|
-| Backend API (Render) | https://base-s1cd.onrender.com, e.g. [`/api/health`](https://base-s1cd.onrender.com/api/health) |
-| Frontend (Vercel) | **https://index-clash.vercel.app** |
+| Service | Host | URL |
+|---|---|---|
+| Frontend (Next.js) | Vercel | **https://index-clash.vercel.app** |
+| Backend API + keeper + relayer | Render | https://base-s1cd.onrender.com, e.g. [`/api/health`](https://base-s1cd.onrender.com/api/health) |
+| Contracts | Base Sepolia | see the table above |
 
-> **Try it:** [index-clash.vercel.app](https://index-clash.vercel.app) · Explorer: [sepolia.basescan.org](https://sepolia.basescan.org)
+> Explorer: [sepolia.basescan.org](https://sepolia.basescan.org) · Test USDC: [faucet.circle.com](https://faucet.circle.com) (select Base Sepolia)
 
 ---
 
-## 1. What is StockDuel?
+## About the Name
 
-StockDuel is an onchain **stock index duel game** on Base. Two players each build a custom weighted basket of
+**Index Clash** says exactly what happens in the game:
+
+- **Index**: every player builds an *index*, a weighted basket of 3–8 tokenized stocks. It's the same word the
+  contracts use (`IndexDuel`, `IndexRegistry`), because the basket is the player's position.
+- **Clash**: two indexes go head to head on a clock, and only one takes the pot. It's a duel, not a bet against
+  the house.
+
+Inside the app the duel plays out like a chess tournament game: the creator plays **White**, the challenger plays
+**Black**, the clock runs while both baskets race, and results are written **1–0 / 0–1 / ½–½**.
+
+> The project started under the working name *StockDuel*; you'll still see it in package names
+> (`stockduel-backend`) and a few internal identifiers.
+
+---
+
+## 1. What is Index Clash?
+
+Index Clash is an onchain **stock index duel game** on Base. Two players each build a custom weighted basket of
 Coinbase tokenized US stocks (AAPLc, NVDAc, TSLAc, …), lock it with a USDC stake, and the basket with the better
 weighted return over the duel window takes the pot.
 
@@ -52,7 +76,7 @@ An exact tie refunds both stakes with no fee.
 
 ---
 
-## 2. Why StockDuel
+## 2. Why Index Clash
 
 ### 2.1 The problem with existing ways to "play" the market
 
@@ -60,13 +84,13 @@ An exact tie refunds both stakes with no fee.
 - **Trading** is solitary, capital-heavy and dominated by speed. There's no head-to-head game layer.
 - **Paper-trading and fantasy apps** have no real stakes and no verifiable settlement.
 
-### 2.2 The StockDuel approach
+### 2.2 The Index Clash approach
 
 You're not betting on an event. You're **competing with a portfolio thesis**: which basket of real stocks will do
 better over the next minute, hour or day. It's structurally closer to a fantasy league for equities, with
 real tokenized stocks, real prices and trustless settlement.
 
-| Feature | Prediction markets | Trading apps | **StockDuel** |
+| Feature | Prediction markets | Trading apps | **Index Clash** |
 |---|---|---|---|
 | **Strategy depth** | ✕ Yes/No only | ~ Single positions | ✅ Weighted basket of 3–8 stocks |
 | **Head-to-head game** | ✕ None | ✕ None | ✅ 1v1 duels with a clock, leaderboard and streaks |
@@ -77,9 +101,9 @@ real tokenized stocks, real prices and trustless settlement.
 
 ---
 
-## 3. How Coinbase Tokenized Stocks Power StockDuel
+## 3. How Coinbase Tokenized Stocks Power Index Clash
 
-Coinbase tokenized stocks (**B20** tokens) are onchain tokens on Base that track real US equities. StockDuel never
+Coinbase tokenized stocks (**B20** tokens) are onchain tokens on Base that track real US equities. Index Clash never
 transfers them. It uses their **prices** to score each basket.
 
 ```
@@ -120,7 +144,7 @@ move bounds, so testnet duels price exactly like mainnet.
 │  Next.js 15 frontend (React 19, Tailwind CSS v4)                        │
 │                                                                         │
 │  RainbowKit + wagmi + viem ── wallet + writes straight to IndexDuel     │
-│  src/lib/api.ts            ── REST reads from the StockDuel API         │
+│  src/lib/api.ts            ── REST reads from the Index Clash API       │
 │  src/lib/tx.ts             ── approve USDC → create / join / settle     │
 │  src/lib/live.ts           ── live race, polled every second            │
 └──────────────────┬──────────────────────────────────┬───────────────────┘
@@ -434,8 +458,24 @@ cd frontend && npm run dev             # http://localhost:3000
 
 ## 13. Deployment
 
-Backend on Render, frontend on Vercel. Step-by-step settings and every environment variable are in
-**[docs/DEPLOY.md](docs/DEPLOY.md)**.
+| Part | Host | Live URL | Deploys from |
+|---|---|---|---|
+| Frontend | **Vercel** | https://index-clash.vercel.app | `main`, root directory `frontend/` |
+| Backend | **Render** (always-on web service) | https://base-s1cd.onrender.com | `main`, root directory `backend/` |
+| Contracts | **Base Sepolia** | `IndexDuel` `0x7b3f…173D` | `contracts/` via `npm run deploy:sepolia` |
+
+Every push to `main` redeploys both the frontend and the backend automatically.
+
+**Frontend on Vercel.** Framework preset Next.js, root `frontend/`. Configured entirely through `NEXT_PUBLIC_*`
+variables (API URL, chain, contract addresses, USDC). They're public and baked in at build time, so changing one
+needs a redeploy.
+
+**Backend on Render.** Build `npm ci && npm run build`, start `node dist/index.js`, health check `/api/health`.
+It runs four jobs in one process (API, event indexer, settlement keeper, NAV relayer), so it must be an always-on
+instance, not serverless. Secrets (`KEEPER_PRIVATE_KEY`, `ADMIN_API_TOKEN`) live only in Render's environment;
+`CORS_ORIGIN` is set to the Vercel URL.
+
+Step-by-step settings and every environment variable: **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
 ---
 
@@ -499,4 +539,4 @@ Backend on Render, frontend on Vercel. Step-by-step settings and every environme
 
 ---
 
-*Built for the Base Stocks Maxxing Season · Programmable Stock Markets track*
+*Index Clash · built for the Base Stocks Maxxing Season · Programmable Stock Markets track · [index-clash.vercel.app](https://index-clash.vercel.app)*
