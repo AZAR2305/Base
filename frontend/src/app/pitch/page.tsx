@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
-import { INDEX_DUEL } from "@/lib/config";
 import { useAssets } from "@/lib/hooks";
 import { bps, usd } from "@/lib/format";
 import { AssetLogo } from "@/components/AssetLogo";
@@ -105,22 +104,75 @@ function Title() {
   );
 }
 
+function Src({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="text-paper underline decoration-[#5b6058] underline-offset-2 hover:decoration-paper">
+      {children}
+    </a>
+  );
+}
+
+function Check({ ok, note }: { ok: boolean; note?: string }) {
+  return (
+    <span className={`inline-flex flex-col text-[12px] leading-tight ${ok ? "text-[#7fd8a2]" : "text-[#f2c66d]"}`}>
+      <span className="font-semibold">{ok ? "✓ Verified" : "✎ Corrected"}</span>
+      {note && <span className="text-[#9da39a] mt-0.5">{note}</span>}
+    </span>
+  );
+}
+
+/** Every row checked against public reporting (Nov 2026); two figures from the original deck were corrected. */
 function Market() {
   const rows: ReactNode[][] = [
-    ["Total notional volume (2025)", <><b>$44–51 billion</b> across all prediction markets</>, "Research aggregates"],
-    ["Monthly growth", <>$1.2B (early 2025) → <b>$20B+ (Jan 2026)</b> → <b>$29.8B (Apr 2026)</b></>, "Market reports"],
-    ["Polymarket alone", <><b>$25.7B</b> in March 2026; Q1 2026 ~$26.2B (+90% QoQ)</>, "Polymarket data"],
-    ["Kalshi April 2026", <><b>$14.8B</b> in trading volume (+13% MoM)</>, "Kalshi data"],
-    ["Bernstein forecast", <><b>$240B</b> industry volume in 2026 → <b>$1 trillion/year by 2030</b> (80% CAGR)</>, "Bernstein Research"],
-    ["Active users (Q1 2026)", <><b>1.29M active wallets</b> on Polymarket alone</>, "On-chain analytics"],
-    ["Retail share", <><b>82.3%</b> of users have &lt;$10K volume: a casual, game-like audience</>, "Polymarket analysis"],
+    [
+      "Total notional volume (2025)",
+      <><b>$44–51 billion</b> across all prediction markets</>,
+      <><Src href="https://www.odaily.news/en/post/5208620">Keyrock / Dune · PredictionIndex</Src></>,
+      <Check key="c1" ok />,
+    ],
+    [
+      "Monthly growth",
+      <>$1.2B (early 2025) → <b>$20B+ (Jan 2026)</b> → <b>~$24–25B (Apr 2026)</b></>,
+      <><Src href="https://www.trmlabs.com/resources/blog/how-prediction-markets-scaled-to-usd-21b-in-monthly-volume-in-2026">TRM Labs</Src> · <Src href="https://www.pewresearch.org/short-reads/2026/09/23/prediction-markets-trading-volume-doubled-between-may-and-july-largely-driven-by-sports/">Pew / The Block</Src></>,
+      <Check key="c2" ok={false} note="April was $29.8B in the deck; sources show ~$24–25B" />,
+    ],
+    [
+      "Polymarket alone",
+      <>Record <b>$10.57B</b> in March 2026; Q1 2026 <b>~$26.2B</b> (+90% QoQ)</>,
+      <><Src href="https://defirate.com/news/kalshi-widens-lead-polymarket-record-14-8-billion-april/">DeFi Rate</Src> · <Src href="https://finance.yahoo.com/markets/stocks/articles/polymarket-volume-exploding-real-money-204500340.html">Motley Fool</Src></>,
+      <Check key="c3" ok={false} note="$25.7B was all prediction markets, not Polymarket" />,
+    ],
+    [
+      "Kalshi April 2026",
+      <><b>$14.81B</b> in trading volume (+13.3% MoM), a record month</>,
+      <><Src href="https://defirate.com/news/kalshi-widens-lead-polymarket-record-14-8-billion-april/">DeFi Rate (Kalshi data)</Src></>,
+      <Check key="c4" ok />,
+    ],
+    [
+      "Bernstein forecast",
+      <><b>$240B</b> industry volume in 2026 → <b>$1 trillion/year by 2030</b> (~80% CAGR)</>,
+      <><Src href="https://www.cnbc.com/2026/04/14/prediction-markets-will-grow-to-1-trillion-by-2030-bernstein-says.html">CNBC · Bernstein</Src></>,
+      <Check key="c5" ok />,
+    ],
+    [
+      "Active users (Q1 2026)",
+      <><b>1.29M active wallets</b> on Polymarket</>,
+      <><Src href="https://www.globenewswire.com/news-release/2026/04/30/3284753/0/en/polymarket-and-bitget-wallet-launch-prediction-markets-report-seeing-rising-retail-activity-reaching-25-7b-monthly-volume.html">Polymarket × Bitget Wallet</Src></>,
+      <Check key="c6" ok />,
+    ],
+    [
+      "Retail share",
+      <><b>82.3%</b> of wallets traded &lt;$10K: a casual, game-like audience</>,
+      <><Src href="https://web3.bitget.com/en/blog/articles/prediction-markets-retail-report">Bitget Wallet report</Src></>,
+      <Check key="c7" ok note="press release rounds it to 82.8%" />,
+    ],
   ];
   return (
     <div>
       <Display sub="People want to play markets. Prediction markets proved it, and they're in explosive, documented growth.">
         Market Opportunity
       </Display>
-      <DarkTable head={["Metric", "Value", "Source"]} rows={rows} emphasis={1} />
+      <DarkTable head={["Metric", "Value", "Source", "Check"]} rows={rows} emphasis={1} />
       <Punch>
         A validated, high-growth category, but every product in it is a yes/no bet on an event. Index Clash brings that
         demand to real stocks, as a game of strategy.
@@ -250,47 +302,6 @@ function Versus() {
   );
 }
 
-function TrackFit() {
-  const ideas = [
-    { t: "Build-your-own stock indexes", us: true },
-    { t: "Covered call and put desks", us: false },
-    { t: "Borrow against your stocks", us: false },
-    { t: "Earnings prediction markets", us: false },
-  ];
-  return (
-    <div>
-      <Display sub="Programmable Stock Markets: create net-new stock market primitives, e.g. custom portfolios, indexes, structured products, financing tools, prediction markets.">
-        Built for the track
-      </Display>
-      <div className="mt-8 grid md:grid-cols-[1fr_1.2fr] gap-6 items-start">
-        <div>
-          <div className="text-[12px] uppercase tracking-[0.08em] text-ink-3">Base&rsquo;s own ideas to build</div>
-          <ul className="mt-3 border-t-2 border-ink">
-            {ideas.map((i) => (
-              <li key={i.t} className={`flex items-center justify-between gap-4 py-3 px-3 border-b border-rule text-[17px] ${i.us ? "bg-ink text-paper font-semibold" : "text-ink-2"}`}>
-                {i.t}
-                {i.us && <span className="text-[11px] uppercase tracking-[0.08em] px-2 py-0.5 bg-paper text-ink">this is us</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="grid gap-3">
-          {[
-            ["A net-new primitive", "Custom stock indexes that duel each other: a weighted basket becomes a position you can stake on and compete with."],
-            ["Built on the tokenized stocks stack", "Prices are NAV × the token's multiplier, the same reference values Base's Tokenized Stocks API exposes, so returns survive splits and dividends."],
-            ["Market infrastructure, onchain", "IndexRegistry.getPrice() is reusable price infrastructure; settlement runs entirely in the contract."],
-          ].map(([t, d]) => (
-            <div key={t} className="border border-ink bg-paper p-5">
-              <h3 className="text-[18px] font-bold">{t}</h3>
-              <p className="mt-1.5 text-[15px] text-ink-2 leading-relaxed">{d}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Built() {
   const steps = [
     ["Build your index", "e.g. 40% NVDAc, 35% TSLAc, 25% METAc: 3 to 8 real tokenized stocks"],
@@ -340,31 +351,6 @@ function Demo() {
   );
 }
 
-function Thanks() {
-  const links = [
-    { k: "Play", v: SITE, href: `https://${SITE}` },
-    { k: "Contract", v: `IndexDuel ${INDEX_DUEL.slice(0, 6)}…${INDEX_DUEL.slice(-4)}`, href: `https://sepolia.basescan.org/address/${INDEX_DUEL}` },
-    { k: "Code", v: "github.com/AZAR2305/Base", href: "https://github.com/AZAR2305/Base" },
-  ];
-  return (
-    <div className="flex flex-col items-center justify-center text-center min-h-[64vh]">
-      <h2 className="wide text-[96px] sm:text-[150px] font-bold leading-[0.9] tracking-[-0.04em]">
-        Thank
-        <br />
-        you
-      </h2>
-      <div className="mt-12 flex flex-wrap justify-center gap-3">
-        {links.map((l) => (
-          <a key={l.k} href={l.href} target="_blank" rel="noreferrer" className="group border border-ink bg-paper px-5 py-3 no-underline text-ink hover:bg-ink hover:text-paper transition-colors text-left">
-            <div className="text-[11px] uppercase tracking-[0.08em] text-ink-3 group-hover:text-paper/70">{l.k}</div>
-            <div className="mt-0.5 text-[15px] font-semibold font-mono">{l.v}</div>
-          </a>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 const SLIDES: { title: string; render: () => ReactNode }[] = [
   { title: "Index Clash", render: () => <Title /> },
   { title: "Market opportunity", render: () => <Market /> },
@@ -372,10 +358,8 @@ const SLIDES: { title: string; render: () => ReactNode }[] = [
   { title: "Problem: bots", render: () => <ProblemBots /> },
   { title: "Problem: dry products", render: () => <ProblemDry /> },
   { title: "Index Clash", render: () => <Versus /> },
-  { title: "Track fit", render: () => <TrackFit /> },
   { title: "We've built", render: () => <Built /> },
   { title: "Demo", render: () => <Demo /> },
-  { title: "Thank you", render: () => <Thanks /> },
 ];
 
 // ---------------------------------------------------------------- deck
