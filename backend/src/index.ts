@@ -11,7 +11,7 @@ import { buildLeaderboard, playerStats } from './leaderboard.js';
 import { execute, keeperStatus, startKeeper } from './keeper.js';
 import { relayerStatus, startRelayer } from './relayer.js';
 import { getHistory, startHistory } from './history.js';
-import { liveLegs, liveReturn, liveSeries, quotesStatus, quoteTable, startQuotes, watch } from './quotes.js';
+import { candlesSince, liveLegs, liveReturn, liveSeries, quotesStatus, quoteTable, startQuotes, watch } from './quotes.js';
 
 const app = express();
 app.use(cors({ origin: config.corsOrigin === '*' ? true : config.corsOrigin.split(',') }));
@@ -206,6 +206,19 @@ app.get(
       nav: duel.live ? { creatorReturnBps: duel.live.creatorReturnBps, opponentReturnBps: duel.live.opponentReturnBps } : null,
       series: req.query.series ? liveSeries(white, black, startMs, endMs) : undefined,
     });
+  }),
+);
+
+/** Per-minute prices for the last `minutes` (default 60, max 390) — the landing page replays a real race. */
+app.get(
+  '/api/quotes/series',
+  route(async (req, res) => {
+    const symbols = typeof req.query.symbols === 'string' ? req.query.symbols.split(',').slice(0, 16) : [];
+    if (!symbols.length) throw new HttpError(400, 'symbols is required');
+    watch(symbols);
+    const minutes = Math.min(intParam(req.query.minutes, 'minutes', 60), 390);
+    const from = Date.now() - minutes * 60_000;
+    res.json({ success: true, from, marketState: quotesStatus().marketState, series: candlesSince(symbols, from) });
   }),
 );
 

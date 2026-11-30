@@ -212,6 +212,22 @@ export function liveSeries(
   );
 }
 
+/** Today's 1-minute candles since `fromMs` for each symbol (for the landing page's replayed race). */
+export function candlesSince(symbols: string[], fromMs: number): Record<string, { t: number; p: number }[]> {
+  const out: Record<string, { t: number; p: number }[]> = {};
+  for (const s of symbols) {
+    const q = quotes.get(s);
+    if (!q) continue;
+    // Include the last candle before the window so every symbol has a starting price.
+    const i = q.candles.findIndex((c) => c.t >= fromMs);
+    const start = i > 0 ? i - 1 : 0;
+    out[s] = i === -1 ? q.candles.slice(-1) : q.candles.slice(start);
+    // Append the live price so the series ends at "now", not at the last full minute.
+    if (out[s].length && q.ts > out[s][out[s].length - 1].t) out[s].push({ t: q.ts, p: q.price });
+  }
+  return out;
+}
+
 /** Latest quote if fetched within `maxAgeMs`, for the testnet market relay. */
 export function freshQuote(symbol: string, maxAgeMs = 30_000): { price: number; fetchedAt: number } | null {
   const q = quotes.get(symbol);
