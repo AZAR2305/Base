@@ -1,6 +1,6 @@
-# StockDuel frontend
+# Index Clash frontend
 
-Next.js (App Router) + Tailwind v4 + RainbowKit/wagmi/viem. Reads come from the StockDuel API (`../backend`);
+Next.js (App Router) + Tailwind v4 + RainbowKit/wagmi/viem. Reads come from the Index Clash API (`../backend`);
 writes go straight to `IndexDuel` from the player's wallet.
 
 ## Run

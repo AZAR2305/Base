@@ -21,11 +21,11 @@ const martian = Martian_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "StockDuel: head-to-head stock basket duels on Base", template: "%s · StockDuel" },
+  title: { default: "Index Clash: head-to-head stock basket duels on Base", template: "%s · Index Clash" },
   description:
     "Build a weighted basket of tokenized US stocks, stake USDC, and duel another player. The better weighted return takes the pot, settled onchain from Chainlink NAV.",
   openGraph: {
-    title: "StockDuel",
+    title: "Index Clash",
     description: "Head-to-head stock basket duels on Base, settled onchain.",
     type: "website",
   },

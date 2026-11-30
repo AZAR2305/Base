@@ -49,7 +49,7 @@ export function useDuelAction() {
     const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[] | undefined;
     if (accounts?.length && address && !accounts.some((a) => a.toLowerCase() === address.toLowerCase())) {
       throw new Error(
-        `Your wallet's active account is ${accounts[0].slice(0, 6)}…${accounts[0].slice(-4)}, but StockDuel is connected as ${address.slice(0, 6)}…${address.slice(-4)}. Switch to that account in your wallet, or disconnect and reconnect.`,
+        `Your wallet's active account is ${accounts[0].slice(0, 6)}…${accounts[0].slice(-4)}, but Index Clash is connected as ${address.slice(0, 6)}…${address.slice(-4)}. Switch to that account in your wallet, or disconnect and reconnect.`,
       );
     }
   }, [connector, address]);

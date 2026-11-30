@@ -6,7 +6,7 @@ export default function Footer() {
     <footer className="mt-24 border-t border-ink bg-paper">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8 py-12 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
         <div className="max-w-[420px]">
-          <p className="wide text-[22px] font-bold">StockDuel</p>
+          <p className="wide text-[22px] font-bold">Index Clash</p>
           <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
             Head-to-head duels over Coinbase tokenized stocks on {NETWORK_NAME}. Prices are Chainlink NAV × the live B20
             multiplier. Settlement is a public function anyone can call.
@@ -18,6 +18,7 @@ export default function Footer() {
           <Link href="/duels" className="text-ink">Arena</Link>
           <Link href="/leaderboard" className="text-ink">Standings</Link>
           <Link href="/profile" className="text-ink">My duels</Link>
+          <Link href="/pitch" className="text-ink">Pitch deck</Link>
         </nav>
         <div className="flex flex-col gap-2 text-[14px]">
           <span className="text-[12px] text-ink-3 mb-1">Onchain</span>

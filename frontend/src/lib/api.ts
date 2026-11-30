@@ -168,7 +168,7 @@ async function get<T>(path: string): Promise<T> {
   try {
     res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
   } catch {
-    throw new ApiError(`Can't reach the StockDuel API at ${API_URL}. Start the backend with "npm run dev" in backend/.`);
+    throw new ApiError(`Can't reach the Index Clash API at ${API_URL}. Start the backend with "npm run dev" in backend/.`);
   }
   const body = (await res.json().catch(() => null)) as ({ success?: boolean; error?: string } & T) | null;
   if (!res.ok || !body || body.success === false) {

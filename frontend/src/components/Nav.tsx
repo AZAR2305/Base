@@ -15,12 +15,12 @@ const LINKS = [
 
 export function Wordmark() {
   return (
-    <Link href="/" className="flex items-center gap-2.5 no-underline text-ink" aria-label="StockDuel home">
+    <Link href="/" className="flex items-center gap-2.5 no-underline text-ink" aria-label="Index Clash home">
       <span aria-hidden className="flex">
         <span className="w-3.5 h-3.5 border border-ink bg-paper" />
         <span className="w-3.5 h-3.5 border border-ink border-l-0 bg-ink" />
       </span>
-      <span className="wide text-[17px] font-bold tracking-[-0.02em]">StockDuel</span>
+      <span className="wide text-[17px] font-bold tracking-[-0.02em]">Index Clash</span>
     </Link>
   );
 }

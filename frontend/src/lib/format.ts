@@ -94,7 +94,7 @@ export function decodeError(e: unknown): string {
   if (/User rejected|denied/i.test(msg)) return "You rejected the request in your wallet.";
   const code = (e as { code?: number; cause?: { code?: number } })?.code ?? (e as { cause?: { code?: number } })?.cause?.code;
   if (code === 4100 || /not been authorized/i.test(msg))
-    return "Your wallet hasn't authorized this site for this account. Unlock your wallet, approve StockDuel's connection request, and try again. If it keeps happening, disconnect from the account menu and reconnect.";
+    return "Your wallet hasn't authorized this site for this account. Unlock your wallet, approve Index Clash's connection request, and try again. If it keeps happening, disconnect from the account menu and reconnect.";
   if (/insufficient funds/i.test(msg)) return "Not enough Base Sepolia ETH for gas. Get some from a Base Sepolia faucet.";
   return msg.split("\n")[0];
 }

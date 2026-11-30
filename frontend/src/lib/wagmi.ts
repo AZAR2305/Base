@@ -18,8 +18,8 @@ const wallets = WALLETCONNECT_PROJECT_ID
   : [coinbaseWallet, injectedWallet];
 
 const connectors = connectorsForWallets([{ groupName: "Wallets", wallets }], {
-  appName: "StockDuel",
-  projectId: WALLETCONNECT_PROJECT_ID || "stockduel-local",
+  appName: "Index Clash",
+  projectId: WALLETCONNECT_PROJECT_ID || "index-clash-local",
 });
 
 export const wagmiConfig = createConfig({
