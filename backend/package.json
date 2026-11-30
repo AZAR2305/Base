@@ -14,7 +14,8 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "abis": "node scripts/export-abis.mjs",
-    "seed:registry": "tsx scripts/seed-registry.ts"
+    "seed:registry": "tsx scripts/seed-registry.ts",
+    "set-limits": "tsx scripts/set-limits.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
