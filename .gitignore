@@ -1,16 +1,39 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Repo layout is an allow-list: only these top-level entries are ever tracked.
+#   abi/  backend/  contracts/  docs/  frontend/
+#   README.md  .gitattributes  .gitignore  .gitmodules
+# Anything else at the root (tool folders, notes, local files) stays out automatically.
+# ─────────────────────────────────────────────────────────────────────────────
+/*
+!/abi/
+!/backend/
+!/contracts/
+!/docs/
+!/frontend/
+!/README.md
+!/.gitattributes
+!/.gitignore
+!/.gitmodules
+
+# ── Inside the allowed folders ───────────────────────────────────────────────
+
 # Dependencies
 node_modules/
 
-# Environment & secrets
+# Environment & secrets (only *.example templates are committed)
 .env
-.env.local
-.env.*.local
-**/.env
-!**/.env.example
+.env.*
+!.env.example
+!.env.*.example
 
 # Build outputs
 dist/
 *.tsbuildinfo
+.next/
+.next-fixture/
+out/
+next-env.d.ts
+.vercel/
 
 # Foundry
 contracts/out/
@@ -23,11 +46,15 @@ backend/.cache/
 
 # Logs & OS
 *.log
+npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# IDE
+# IDE / local tooling
 .idea/
 .vscode/
+.claude/
+.agents/
+.impeccable/
 
 coverage/
