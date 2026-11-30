@@ -189,6 +189,11 @@ export const api = {
     return get<{ duels: Duel[]; nextCursor: number | null }>(`/api/duels?${q}`);
   },
   duel: (id: number | string) => get<Duel & { duel?: Duel }>(`/api/duels/${id}`).then((r) => (r.duel ?? r) as Duel),
+  quotes: (symbols: string[]) =>
+    get<{
+      marketState: "pre" | "regular" | "post" | "closed";
+      quotes: Record<string, { price: number; ts: number; fetchedAt: number; marketState: string }>;
+    }>(`/api/quotes?symbols=${symbols.join(",")}`),
   keeper: () =>
     get<{ keeper: { enabled: boolean; pollMs: number }; relayer: { enabled: boolean; source?: "nav" | "market" } }>("/api/keeper"),
   live: (id: number | string, series = false) => get<LiveView>(`/api/duels/${id}/live${series ? "?series=1" : ""}`),

@@ -1,28 +1,18 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useMemo, useState } from "react";
 import { useDuels } from "@/lib/hooks";
-import { clockFromDuel, sampleClock } from "@/lib/clock";
 import { NETWORK_NAME } from "@/lib/config";
-import ClockFaces from "../ClockFaces";
+import HeroDuel from "./HeroDuel";
 import { ButtonLink, Wrap } from "../ui";
-
-const Clock3D = dynamic(() => import("../Clock3D"), { ssr: false, loading: () => null });
 
 export default function Hero() {
   const active = useDuels("active", 1);
-  const [ready3d, setReady3d] = useState(false);
-  const state = useMemo(() => {
-    const d = active.data?.duels?.[0];
-    return d ? clockFromDuel(d) : sampleClock();
-  }, [active.data]);
+  const live = !!active.data?.duels?.length;
 
   return (
     <section id="hero" className="relative border-b border-rule overflow-hidden">
-      <Wrap className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 lg:gap-4 items-center min-h-[calc(100svh-64px)] max-h-[960px] py-10 lg:py-0">
-        <div className="max-w-[560px] lg:py-16">
+      <Wrap className="grid grid-cols-1 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-10 lg:gap-16 items-center lg:min-h-[calc(100svh-64px)] lg:max-h-[960px] py-12 lg:py-0">
+        <div className="min-w-0 max-w-[560px] lg:py-16">
           <h1 className="wide text-[44px] sm:text-[60px] lg:text-[68px] leading-[0.98] font-bold enter">
             Stock baskets, head&nbsp;to&nbsp;head.
           </h1>
@@ -44,27 +34,13 @@ export default function Hero() {
           </p>
         </div>
 
-        <div className="relative enter-3 flex flex-col items-center">
-          <div className="relative w-full h-[320px] sm:h-[420px] lg:h-[500px] -mx-5 sm:mx-0">
-            <Clock3D state={state} onReady={() => setReady3d(true)} />
-            {!ready3d && (
-              <div className="absolute inset-0 flex items-center justify-center px-2 sm:px-8">
-                <div className="w-full max-w-[560px]">
-                  <ClockFaces state={state} />
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="-mt-4 sm:-mt-10 flex items-center gap-2 text-[12px]">
-            {state.sample ? (
-              <span className="px-2 h-6 inline-flex items-center border border-rule bg-paper text-ink-2">Sample duel</span>
-            ) : (
-              <Link href={`/duels/${state.duelId}`} className="px-2 h-6 inline-flex items-center bg-ink text-paper no-underline">
-                <span aria-hidden className="w-1.5 h-1.5 bg-paper mr-2 tick" />
-                Live · Duel #{state.duelId}
-              </Link>
-            )}
-          </div>
+        <div className="enter-3 min-w-0 w-full max-w-[520px] lg:justify-self-end">
+          <HeroDuel />
+          <p className="mt-3 text-[12px] text-ink-3 leading-relaxed">
+            {live
+              ? "A duel on the clock right now, on live market prices."
+              : "Example baskets, priced live from the market against each stock's last onchain price."}
+          </p>
         </div>
       </Wrap>
     </section>

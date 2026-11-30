@@ -11,12 +11,10 @@
   "dependencies": {
     "@rainbow-me/rainbowkit": "^2.2.11",
     "@tanstack/react-query": "^5.108.4",
-    "@types/three": "^0.187.0",
     "lucide-react": "^1.84.0",
     "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "three": "^0.187.0",
     "viem": "^2.58.8",
     "wagmi": "^2.19.5"
   },
