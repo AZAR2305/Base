@@ -8,6 +8,8 @@
  *   2. refunds ACTIVE duels past the grace period    (refundDuel — oracle outage safety valve)
  *   3. cancels OPEN duels past their join deadline   (cancelDuel — creator refunded, per the SRS edge case)
  *
+ * Settling (1) is off unless KEEPER_AUTO_SETTLE=true: by default a player settles their own duel.
+ *
  * Every call is simulated first, so a revert (e.g. StalePrice over a weekend) costs no gas.
  */
 import { BaseError, ContractFunctionRevertedError, formatEther, type Hash } from 'viem';
@@ -96,6 +98,7 @@ async function tick(): Promise<void> {
       if (now < endTime) continue;
 
       const action: Action = now > endTime + grace ? 'refundDuel' : 'settleDuel';
+      if (action === 'settleDuel' && !config.keeperAutoSettle) continue; // a player settles it
       const res = await execute(action, id);
       if (!res.ok) {
         if (res.error === 'StalePrice' || res.error === 'SequencerDown' || res.error === 'SequencerGracePeriodNotOver') {
@@ -134,7 +137,8 @@ export async function startKeeper(): Promise<void> {
   }
   const bal = await publicClient.getBalance({ address: keeperAccount.address }).catch(() => 0n);
   console.log(
-    `[keeper] ON — ${keeperAccount.address} (${formatEther(bal)} ETH), every ${config.keeperPollMs / 1000}s`,
+    `[keeper] ON — ${keeperAccount.address} (${formatEther(bal)} ETH), every ${config.keeperPollMs / 1000}s, ` +
+      (config.keeperAutoSettle ? 'settles at the bell' : 'players settle; keeper only refunds and cancels'),
   );
   if (bal === 0n) console.warn('[keeper] keeper wallet has no ETH for gas');
   setTimeout(() => void tick(), 3_000);
@@ -146,6 +150,7 @@ export async function keeperStatus() {
   const balance = address ? await publicClient.getBalance({ address }).catch(() => null) : null;
   return {
     enabled: config.keeperEnabled && Boolean(keeperAccount),
+    autoSettle: config.keeperAutoSettle,
     address,
     balanceEth: balance === null ? null : formatEther(balance),
     pollMs: config.keeperPollMs,

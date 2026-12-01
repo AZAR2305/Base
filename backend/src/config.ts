@@ -114,6 +114,11 @@ export const config = {
   keeperKey,
   keeperEnabled: envBool('KEEPER_ENABLED', Boolean(keeperKey)),
   keeperPollMs: envInt('KEEPER_POLL_MS', 20_000),
+  /**
+   * Off by default: a player settles their own duel. The keeper still refunds duels nobody settled
+   * within the grace period and cancels unjoined ones. Set KEEPER_AUTO_SETTLE=true to settle at the bell.
+   */
+  keeperAutoSettle: envBool('KEEPER_AUTO_SETTLE', false),
   /** Also cancel OPEN duels past their join window (refunds the creator). */
   keeperCancelExpired: envBool('KEEPER_CANCEL_EXPIRED', true),
 
