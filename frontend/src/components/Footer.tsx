@@ -16,8 +16,8 @@ export default function Footer() {
           <span className="text-[12px] text-ink-3 mb-1">Play</span>
           <Link href="/create" className="text-ink">Create a duel</Link>
           <Link href="/duels" className="text-ink">Arena</Link>
-          <Link href="/leaderboard" className="text-ink">Standings</Link>
-          <Link href="/profile" className="text-ink">My duels</Link>
+          <Link href="/leaderboard" className="text-ink">Leaderboard</Link>
+          <Link href="/profile" className="text-ink">Profile</Link>
           <Link href="/pitch" className="text-ink">Pitch deck</Link>
         </nav>
         <div className="flex flex-col gap-2 text-[14px]">

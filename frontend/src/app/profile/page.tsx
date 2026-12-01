@@ -10,7 +10,7 @@ export default function ProfilePage() {
   if (!isConnected || !address)
     return (
       <>
-        <PageHead title="My duels" lede="Connect a wallet to see your duels, record and net result." />
+        <PageHead title="Profile" lede="Connect a wallet to see your record, returns, net result and every duel you played." />
         <Wrap className="pt-10 max-w-[360px]">
           <WalletButton full />
         </Wrap>

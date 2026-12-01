@@ -1,20 +1,27 @@
 "use client";
 
+import Link from "next/link";
+import { useAccount } from "wagmi";
+import LeaderboardTable from "@/components/LeaderboardTable";
 import Pairings from "@/components/Pairings";
-import { ButtonLink, Empty, Notice, PageHead, Ret, Skeleton, Stat, Wrap } from "@/components/ui";
+import ProfileStats from "@/components/ProfileStats";
+import { ButtonLink, Empty, Notice, PageHead, Skeleton, Wrap } from "@/components/ui";
 import { explorerAddress } from "@/lib/config";
-import { shortAddr, usdc } from "@/lib/format";
-import { usePlayerDuels, usePlayerStats } from "@/lib/hooks";
+import { shortAddr } from "@/lib/format";
+import { useLeaderboard, usePlayerDuels, usePlayerStats } from "@/lib/hooks";
 
 export default function PlayerView({ address, own }: { address: string; own: boolean }) {
   const stats = usePlayerStats(address);
   const duels = usePlayerDuels(address);
+  const lb = useLeaderboard();
+  const { address: viewer } = useAccount();
   const s = stats.data;
+  const rows = lb.data?.leaderboard ?? [];
 
   return (
     <>
       <PageHead
-        title={own ? "My duels" : `Player ${shortAddr(address)}`}
+        title={own ? "Profile" : `Player ${shortAddr(address)}`}
         lede={
           <a href={explorerAddress(address)} target="_blank" rel="noreferrer" className="font-mono text-[14px] text-ink-2 break-all">
             {address}
@@ -26,31 +33,15 @@ export default function PlayerView({ address, own }: { address: string; own: boo
 
       <Wrap className="pt-8">
         {stats.isError && <Notice tone="error">{(stats.error as Error).message}</Notice>}
-        {stats.isLoading ? (
-          <Skeleton className="h-20 w-full" />
+        {stats.isLoading || (s && duels.isLoading) ? (
+          <Skeleton className="h-[520px] w-full" />
         ) : s ? (
-          <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-8 border-y border-ink">
-            <Stat label="Rank">{s.rank}</Stat>
-            <Stat label="Score">{(s.wins + s.draws / 2).toString()}</Stat>
-            <Stat label="W · D · L">
-              {s.wins} · {s.draws} · {s.losses}
-            </Stat>
-            <Stat label="Avg return">
-              <Ret v={s.avgReturnBps} />
-            </Stat>
-            <Stat label="Volume">{usdc(s.volumeUsdc, 0)}</Stat>
-            <Stat label="Net">
-              <span className={s.pnlUsdc > 0 ? "text-gain" : s.pnlUsdc < 0 ? "text-loss" : ""}>
-                {s.pnlUsdc > 0 ? "+" : s.pnlUsdc < 0 ? "−" : ""}
-                {usdc(Math.abs(s.pnlUsdc))}
-              </span>
-            </Stat>
-          </dl>
+          <ProfileStats stats={s} duels={duels.data?.duels ?? []} player={address} players={rows.length || s.rank} />
         ) : (
           stats.data === null && <p className="text-[14px] text-ink-2 border-y border-rule py-4">No settled duels yet, so no standing.</p>
         )}
 
-        <h2 className="mt-12 mb-4 text-[20px] font-bold">
+        <h2 className="mt-14 mb-4 text-[20px] font-bold">
           Duels <span className="text-ink-3 font-normal">{duels.data?.total ?? ""}</span>
         </h2>
         {duels.isLoading && <Skeleton className="h-64 w-full" />}
@@ -72,6 +63,17 @@ export default function PlayerView({ address, own }: { address: string; own: boo
             }
           />
         )}
+
+        <div className="mt-14 mb-4 flex items-baseline justify-between gap-4">
+          <h2 className="text-[20px] font-bold">Leaderboard</h2>
+          <Link href="/leaderboard" className="text-[14px] text-ink-2">
+            Full leaderboard
+          </Link>
+        </div>
+        {lb.isLoading && <Skeleton className="h-48 w-full" />}
+        {lb.isError && <Notice tone="error">{(lb.error as Error).message}</Notice>}
+        {lb.data && rows.length === 0 && <p className="text-[14px] text-ink-2 border-y border-rule py-4">No settled duels yet.</p>}
+        {rows.length > 0 && <LeaderboardTable rows={rows} me={own ? address : viewer} />}
       </Wrap>
     </>
   );

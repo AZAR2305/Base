@@ -9,8 +9,8 @@ import { NETWORK_NAME } from "@/lib/config";
 
 const LINKS = [
   { href: "/duels", label: "Arena" },
-  { href: "/leaderboard", label: "Standings" },
-  { href: "/profile", label: "My duels" },
+  { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/profile", label: "Profile" },
 ];
 
 export function Wordmark() {
