@@ -15,7 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { marketCopy, useLiveDuel } from "@/lib/live";
 import { clockFromDuel, type ClockState } from "@/lib/clock";
 import { explorerAddress, explorerTx } from "@/lib/config";
-import { bps, duration, resultNotation, sameAddr, shortAddr, usdc } from "@/lib/format";
+import { bps, duration, hideCreatorWeights, resultNotation, sameAddr, shortAddr, usdc } from "@/lib/format";
 import { useApiConfig, useAssets, useDuel, useHistory, usePrices } from "@/lib/hooks";
 import { stepCopy, useDuelAction, useUsdc } from "@/lib/tx";
 
@@ -25,6 +25,7 @@ const dt = (s: number | null) =>
 export default function DuelPage() {
   const { id } = useParams<{ id: string }>();
   const duel = useDuel(id);
+  const { address: viewer } = useAccount();
   const history = useHistory(id, duel.data?.status === "ACTIVE");
   const isActive = duel.data?.status === "ACTIVE";
   const { live, series, running } = useLiveDuel(id, isActive, duel.data?.endTime);
@@ -54,6 +55,8 @@ export default function DuelPage() {
 
   const d = duel.data;
   const result = resultNotation(d);
+  // While open, a challenger sees which stocks White picked but not how they are weighted.
+  const hideWhite = hideCreatorWeights(d, viewer);
 
   return (
     <>
@@ -80,7 +83,7 @@ export default function DuelPage() {
       <Wrap className="pt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex flex-col gap-10 min-w-0">
           {d.status === "SETTLED" && <ResultBanner d={d} />}
-          <ClockFaces state={hasMarket ? withMarket(clockFromDuel(d), marketW!, marketB!) : clockFromDuel(d)} />
+          <ClockFaces state={hasMarket ? withMarket(clockFromDuel(d), marketW!, marketB!) : clockFromDuel(d, hideWhite)} />
 
           {(d.status === "ACTIVE" || d.status === "SETTLED") && (
             <section aria-labelledby="chart-h">
@@ -120,7 +123,7 @@ export default function DuelPage() {
               ret={d.status === "SETTLED" ? d.creatorReturnBps : hasMarket ? marketW : d.live?.creatorReturnBps}
               won={sameAddr(d.winner, d.creator)}
             >
-              <LineupTable legs={hasMarket ? marketLegs(d.creatorIndex, live?.legs?.creator) : d.creatorIndex} logos={logos} />
+              <LineupTable legs={hasMarket ? marketLegs(d.creatorIndex, live?.legs?.creator) : d.creatorIndex} logos={logos} hideWeights={hideWhite} />
             </Side>
             <Side
               title="Black"

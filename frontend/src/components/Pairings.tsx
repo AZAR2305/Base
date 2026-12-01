@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAccount } from "wagmi";
 import type { Duel } from "@/lib/api";
-import { duration, shortAddr, usdc } from "@/lib/format";
+import { duration, hideCreatorWeights, shortAddr, usdc } from "@/lib/format";
 import { LineupInline } from "./Lineup";
 import { Countdown, PlayerMark, Ret, StatusTag } from "./ui";
 
@@ -26,7 +27,7 @@ function TimeCell({ d }: { d: Duel }) {
   return <span className="text-[13px] text-ink-2">{duration(d.durationSec)}</span>;
 }
 
-function SideCell({ d, side }: { d: Duel; side: "white" | "black" }) {
+function SideCell({ d, side, viewer }: { d: Duel; side: "white" | "black"; viewer?: string }) {
   const legs = side === "white" ? d.creatorIndex : d.opponentIndex;
   const player = side === "white" ? d.creator : d.opponent;
   const ret =
@@ -49,7 +50,7 @@ function SideCell({ d, side }: { d: Duel; side: "white" | "black" }) {
       </span>
       {player && (
         <span className="text-[13px] truncate">
-          <LineupInline legs={legs} />
+          <LineupInline legs={legs} hideWeights={side === "white" && hideCreatorWeights(d, viewer)} />
         </span>
       )}
     </span>
@@ -58,6 +59,7 @@ function SideCell({ d, side }: { d: Duel; side: "white" | "black" }) {
 
 export default function Pairings({ duels, emptyNote }: { duels: Duel[]; emptyNote?: React.ReactNode }) {
   const router = useRouter();
+  const { address } = useAccount();
   if (!duels.length) return <>{emptyNote}</>;
   return (
     <div className="border-t border-ink">
@@ -86,10 +88,10 @@ export default function Pairings({ duels, emptyNote }: { duels: Duel[]; emptyNot
                 </Link>
               </td>
               <td className="py-4 pr-4 align-top max-w-[300px]">
-                <SideCell d={d} side="white" />
+                <SideCell d={d} side="white" viewer={address} />
               </td>
               <td className="py-4 pr-4 align-top max-w-[300px]">
-                <SideCell d={d} side="black" />
+                <SideCell d={d} side="black" viewer={address} />
               </td>
               <td className="py-4 pr-4 align-top text-right text-[14px] font-semibold tabular-nums whitespace-nowrap">
                 {usdc(d.stakeUsdc, d.stakeUsdc % 1 ? 2 : 0)}
@@ -118,8 +120,8 @@ export default function Pairings({ duels, emptyNote }: { duels: Duel[]; emptyNot
                 </span>
               </span>
               <span className="mt-3 flex flex-col gap-2.5">
-                <SideCell d={d} side="white" />
-                <SideCell d={d} side="black" />
+                <SideCell d={d} side="white" viewer={address} />
+                <SideCell d={d} side="black" viewer={address} />
               </span>
               <span className="mt-3 block">
                 <TimeCell d={d} />

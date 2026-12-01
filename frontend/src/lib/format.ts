@@ -65,6 +65,10 @@ export function resultNotation(d: Duel): string | null {
   return "0–1";
 }
 
+/** White's weights stay private while a duel is open: only its creator sees them until a challenger joins. */
+export const hideCreatorWeights = (d: { status: string; creator: string }, viewer?: string | null) =>
+  d.status === "OPEN" && !(viewer && viewer.toLowerCase() === d.creator.toLowerCase());
+
 export const sameAddr = (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
 /** Index legs sorted heaviest first — every basket reads as an ordered line-up. */

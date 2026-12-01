@@ -91,7 +91,7 @@ function Face({ side, timeLeft, state, compact }: { side: ClockSide; timeLeft: s
             ? "Seat open"
             : side.legs
                 .slice(0, 3)
-                .map((l) => `${l.symbol.replace(/c$/, "")} ${weight(l.weightBps)}`)
+                .map((l) => (l.weightBps < 0 ? l.symbol.replace(/c$/, "") : `${l.symbol.replace(/c$/, "")} ${weight(l.weightBps)}`))
                 .join(" · ")}
           {!waiting && side.legs.length > 3 ? ` +${side.legs.length - 3}` : ""}
         </span>

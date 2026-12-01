@@ -2,17 +2,29 @@ import type { Leg } from "@/lib/api";
 import { lineup, usd, weight } from "@/lib/format";
 import { AssetLogo } from "./AssetLogo";
 
-/** Compact one-line basket: "AAPL 40 · TSLA 30 · NVDA 20 +1". Heaviest first. */
-export function LineupInline({ legs, max = 3 }: { legs: { symbol: string; weightBps: number }[]; max?: number }) {
-  const l = lineup(legs);
+/** Order for display: heaviest first, or alphabetical when weights are hidden (order would leak them). */
+const ordered = <T extends { symbol: string; weightBps: number }>(legs: T[], hide: boolean) =>
+  hide ? [...legs].sort((a, b) => a.symbol.localeCompare(b.symbol)) : lineup(legs);
+
+/** Compact one-line basket: "AAPL 40 · TSLA 30 · NVDA 20 +1". Heaviest first; stocks only when weights are hidden. */
+export function LineupInline({
+  legs,
+  max = 3,
+  hideWeights = false,
+}: {
+  legs: { symbol: string; weightBps: number }[];
+  max?: number;
+  hideWeights?: boolean;
+}) {
+  const l = ordered(legs, hideWeights);
   if (!l.length) return <span className="text-ink-3">Seat open</span>;
   return (
     <span className="tabular-nums">
       {l.slice(0, max).map((x, i) => (
         <span key={x.symbol}>
           {i > 0 && <span className="text-ink-3"> · </span>}
-          <span className="font-medium">{x.symbol.replace(/c$/, "")}</span>{" "}
-          <span className="text-ink-2">{weight(x.weightBps)}</span>
+          <span className="font-medium">{x.symbol.replace(/c$/, "")}</span>
+          {!hideWeights && <span className="text-ink-2"> {weight(x.weightBps)}</span>}
         </span>
       ))}
       {l.length > max && <span className="text-ink-3"> +{l.length - max}</span>}
@@ -21,8 +33,16 @@ export function LineupInline({ legs, max = 3 }: { legs: { symbol: string; weight
 }
 
 /** Full basket as an ordered line-up of numbered plates, with start / now / end prices. */
-export function LineupTable({ legs, logos }: { legs: Leg[]; logos?: Record<string, string | undefined> }) {
-  const l = lineup(legs);
+export function LineupTable({
+  legs,
+  logos,
+  hideWeights = false,
+}: {
+  legs: Leg[];
+  logos?: Record<string, string | undefined>;
+  hideWeights?: boolean;
+}) {
+  const l = ordered(legs, hideWeights);
   const anyEnd = l.some((x) => x.endPrice != null);
   return (
     <table className="w-full text-[14px] tabular-nums">
@@ -53,10 +73,16 @@ export function LineupTable({ legs, logos }: { legs: Leg[]; logos?: Record<strin
                 </span>
               </td>
               <td className="py-2.5 text-right">
-                <span className="inline-flex items-center gap-2 justify-end">
-                  <span aria-hidden className="hidden sm:block h-1.5 bg-ink" style={{ width: `${x.weightBps / 125}px` }} />
-                  {weight(x.weightBps)}
-                </span>
+                {hideWeights ? (
+                  <span className="text-ink-3" title="Revealed when a challenger joins">
+                    Hidden
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-2 justify-end">
+                    <span aria-hidden className="hidden sm:block h-1.5 bg-ink" style={{ width: `${x.weightBps / 125}px` }} />
+                    {weight(x.weightBps)}
+                  </span>
+                )}
               </td>
               <td className="py-2.5 text-right hidden sm:table-cell text-ink-2">{usd(x.startPrice)}</td>
               <td className="py-2.5 text-right">

@@ -22,16 +22,20 @@ export interface ClockState {
   status: Duel["status"] | "SAMPLE";
 }
 
-const legsOf = (legs: Leg[]) => lineup(legs).map((l) => ({ symbol: l.symbol, weightBps: l.weightBps }));
+const legsOf = (legs: Leg[], hide = false) =>
+  hide
+    ? [...legs].sort((a, b) => a.symbol.localeCompare(b.symbol)).map((l) => ({ symbol: l.symbol, weightBps: -1 }))
+    : lineup(legs).map((l) => ({ symbol: l.symbol, weightBps: l.weightBps }));
 
-export function clockFromDuel(d: Duel): ClockState {
+/** `hideWhiteWeights`: an open duel seen by anyone but its creator shows White's stocks, not their weights. */
+export function clockFromDuel(d: Duel, hideWhiteWeights = false): ClockState {
   const wRet = d.status === "SETTLED" ? d.creatorReturnBps : (d.live?.creatorReturnBps ?? null);
   const bRet = d.status === "SETTLED" ? d.opponentReturnBps : (d.live?.opponentReturnBps ?? null);
   let leader: ClockState["leader"] = null;
   if (wRet != null && bRet != null) leader = wRet > bRet ? "white" : bRet > wRet ? "black" : "tie";
   return {
     duelId: d.id,
-    white: { side: "white", returnBps: wRet, legs: legsOf(d.creatorIndex), player: d.creator },
+    white: { side: "white", returnBps: wRet, legs: legsOf(d.creatorIndex, hideWhiteWeights), player: d.creator },
     black: { side: "black", returnBps: bRet, legs: legsOf(d.opponentIndex), player: d.opponent },
     endsAt: d.status === "ACTIVE" ? d.endTime : null,
     leader,
