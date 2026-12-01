@@ -21,6 +21,7 @@ import { navRelayFeedAbi } from './abi/index.js';
 import { revertName } from './keeper.js';
 import { freshQuote, watch } from './quotes.js';
 import { listDuels } from './duels.js';
+import { frozenPrices } from './history.js';
 
 let running = false;
 let lastRunAt = 0;
@@ -35,7 +36,17 @@ const lastPostAt = new Map<string, number>();
 const IDLE_MIN_MOVE_BPS = 5;
 const IDLE_MIN_INTERVAL_MS = 60_000;
 
-async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint, market?: number, minMoveBps = 0): Promise<boolean> {
+/** A pinned feed whose value already matches is re-stamped only this often, to stay inside maxStaleness. */
+const PINNED_REFRESH_SEC = 24n * 3600n;
+
+async function relayOne(
+  asset: Asset,
+  rec: TokenRecord,
+  chainNow: bigint,
+  market?: number,
+  minMoveBps = 0,
+  pinned = false,
+): Promise<boolean> {
   // Market mode (testnet demo): the live market price of the underlying, stamped at the current block.
   const navPrice = market ?? rec.nav_price;
   if (typeof navPrice !== 'number' || !(navPrice > 0)) return false;
@@ -54,6 +65,8 @@ async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint, market
   ]);
   const valuesChanged = answer !== targetAnswer || mult !== targetMult;
   if (!valuesChanged && updatedAt >= apiTs) return false; // already current
+  // Pinned at a bell price: only post when the value differs, or to keep the answer from going stale.
+  if (pinned && !valuesChanged && chainNow - updatedAt < PINNED_REFRESH_SEC) return false;
   // Market mode: skip moves too small to matter, so idle feeds don't burn gas on every tick.
   if (market && minMoveBps > 0 && mult === targetMult && answer > 0n) {
     const moveBps = Math.abs(Number(targetAnswer - answer) / Number(answer)) * 10_000;
@@ -125,8 +138,13 @@ async function tick(): Promise<void> {
       // market (a challenger's start prices are then fair), and track the stocks of running duels closely,
       // so the onchain result follows the race the duel page shows.
       watch(relayed.map((a) => a.symbol));
-      const active = await listDuels({ status: 'ACTIVE', limit: 50 }).catch(() => ({ items: [] as { creatorIndex: { symbol: string }[]; opponentIndex: { symbol: string }[] }[] }));
-      const hot = new Set(active.items.flatMap((d) => [...d.creatorIndex, ...d.opponentIndex].map((l) => l.symbol)));
+      const active = await listDuels({ status: 'ACTIVE', limit: 50 }).catch(() => ({ items: [] as { endTime: number | null; creatorIndex: { symbol: string }[]; opponentIndex: { symbol: string }[] }[] }));
+      // Only duels still on the clock need live prices. A duel past its bell holds its stocks at the bell
+      // price (captured by the race tape) until a player settles it, so the result can't drift after the bell.
+      const nowSec = Date.now() / 1000;
+      const running = active.items.filter((d) => d.endTime !== null && nowSec < d.endTime);
+      const hot = new Set(running.flatMap((d) => [...d.creatorIndex, ...d.opponentIndex].map((l) => l.symbol)));
+      const frozen = frozenPrices();
       // Running duels first, so their prices are posted with the least delay.
       const order = [...relayed].sort((x, y) => Number(hot.has(y.symbol)) - Number(hot.has(x.symbol)));
       for (const asset of order) {
@@ -137,6 +155,11 @@ async function tick(): Promise<void> {
         if (market && rec.nav_price && Math.abs(market / rec.nav_price - 1) > 0.2) market = undefined;
         if (market === undefined) {
           if (freshQuote(asset.symbol)) await relayOne(asset, rec, block.timestamp);
+          continue;
+        }
+        const bell = frozen.get(asset.symbol);
+        if (!hot.has(asset.symbol) && bell !== undefined && Math.abs(bell / rec.nav_price! - 1) <= 0.2) {
+          await relayOne(asset, rec, block.timestamp, bell, 0, true);
           continue;
         }
         if (hot.has(asset.symbol)) {
