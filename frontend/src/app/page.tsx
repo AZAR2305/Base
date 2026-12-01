@@ -21,7 +21,7 @@ export default function Home() {
               Create a duel
             </ButtonLink>
             <ButtonLink href="/leaderboard" variant="secondary" className="!border-paper !text-paper hover:!bg-paper hover:!text-ink">
-              See the standings
+              See the leaderboard
             </ButtonLink>
           </div>
         </Wrap>
