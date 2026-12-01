@@ -13,8 +13,8 @@ export const useDuels = (status?: string, limit = 20) =>
 export const useDuel = (id: string | number) =>
   useQuery({ queryKey: ["duel", String(id)], queryFn: () => api.duel(id), refetchInterval: 5_000 });
 
-export const useHistory = (id: string | number, live: boolean) =>
-  useQuery({ queryKey: ["history", String(id)], queryFn: () => api.history(id), refetchInterval: live ? 10_000 : false });
+export const useHistory = (id: string | number, refetchMs: number | false, enabled = true) =>
+  useQuery({ queryKey: ["history", String(id)], queryFn: () => api.history(id), enabled, refetchInterval: refetchMs, refetchIntervalInBackground: false });
 
 export const useLeaderboard = () => useQuery({ queryKey: ["leaderboard"], queryFn: () => api.leaderboard(100), refetchInterval: 30_000 });
 

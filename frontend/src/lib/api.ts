@@ -199,7 +199,7 @@ export const api = {
       `/api/quotes/series?symbols=${symbols.join(",")}&minutes=${minutes}`,
     ),
   keeper: () =>
-    get<{ keeper: { enabled: boolean; pollMs: number }; relayer: { enabled: boolean; source?: "nav" | "market" } }>("/api/keeper"),
+    get<{ keeper: { enabled: boolean; autoSettle?: boolean; pollMs: number }; relayer: { enabled: boolean; source?: "nav" | "market" } }>("/api/keeper"),
   live: (id: number | string, series = false) => get<LiveView>(`/api/duels/${id}/live${series ? "?series=1" : ""}`),
   history: (id: number | string) => get<{ duelId: number; status: DuelStatus; points: HistoryPoint[] }>(`/api/duels/${id}/history`),
   playerDuels: (address: string, offset = 0, limit = 50) =>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Duel } from "@/lib/api";
-import { useAssets, useDuels, usePrices } from "@/lib/hooks";
+import { useAssets, useDuels, useHistory, usePrices } from "@/lib/hooks";
 import { marketCopy, useLiveDuel } from "@/lib/live";
 import { bps, clock, lineup, usd, usdc, weight } from "@/lib/format";
 import { AssetLogo } from "../AssetLogo";
@@ -55,6 +55,7 @@ export default function HeroDuel() {
 
   // A live duel: the backend's market view of it, ticking every second.
   const duelLive = useLiveDuel(duel?.id ?? 0, !!duel, duel?.endTime);
+  const tape = useHistory(duel?.id ?? 0, 1_000, !!duel);
 
   // Sample: the last hour of real minute prices, then live ticks on top.
   const sampleSymbols = useMemo(() => [...SAMPLE_WHITE, ...SAMPLE_BLACK].map((l) => l.symbol), []);
@@ -80,7 +81,7 @@ export default function HeroDuel() {
         black: legsOf(duel.opponentIndex, v?.legs?.opponent),
         wRet: v?.creatorReturnBps ?? duel.live?.creatorReturnBps ?? null,
         bRet: v?.opponentReturnBps ?? duel.live?.opponentReturnBps ?? null,
-        points: duelLive.series.map((p) => ({ t: p.t, w: p.creatorReturnBps, b: p.opponentReturnBps })),
+        points: (duel && tape.data?.duelId === duel.id ? tape.data.points : []).map((p) => ({ t: p.t, w: p.creatorReturnBps, b: p.opponentReturnBps })),
         marketState: v?.marketState,
         from: (duel.startTime ?? 0) * 1000,
       };
@@ -121,7 +122,7 @@ export default function HeroDuel() {
       from: series.data?.from ?? Date.now() - WINDOW_MIN * 60_000,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [duel, duelLive.live, duelLive.series, series.data, quotes.data, prices.data, sampleSymbols]);
+  }, [duel, duelLive.live, tape.data, series.data, quotes.data, prices.data, sampleSymbols]);
 
   const now = useNow();
   const stake = duel?.stakeUsdc ?? SAMPLE_STAKE;

@@ -26,9 +26,10 @@ export default function DuelPage() {
   const { id } = useParams<{ id: string }>();
   const duel = useDuel(id);
   const { address: viewer } = useAccount();
-  const history = useHistory(id, duel.data?.status === "ACTIVE");
   const isActive = duel.data?.status === "ACTIVE";
-  const { live, series, running } = useLiveDuel(id, isActive, duel.data?.endTime);
+  const { live, running } = useLiveDuel(id, isActive, duel.data?.endTime);
+  // One server-recorded race tape for everyone: every second until the bell, then frozen.
+  const history = useHistory(id, isActive ? (running ? 1_000 : 5_000) : false);
   const assets = useAssets();
   const logos = Object.fromEntries((assets.data ?? []).map((a) => [a.symbol, a.logoUrl]));
   const marketW = live?.creatorReturnBps ?? null;
@@ -89,7 +90,7 @@ export default function DuelPage() {
             <section aria-labelledby="chart-h">
               <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                 <h2 id="chart-h" className="text-[18px] font-bold">
-                  {hasMarket ? (running ? "Live race: weighted market return" : "The race to the bell, on market prices") : "Weighted return since the start"}
+                  {running ? "Live race: weighted return" : "The race, start to bell"}
                 </h2>
                 {hasMarket && live && running && (
                   <span className="text-[12px] text-ink-3 inline-flex items-center gap-2">
@@ -98,9 +99,7 @@ export default function DuelPage() {
                   </span>
                 )}
               </div>
-              {hasMarket ? (
-                series.length > 1 ? <ReturnChart points={series} /> : <Skeleton className="h-64 w-full" />
-              ) : history.data ? (
+              {history.data && history.data.points.length > 1 ? (
                 <ReturnChart points={history.data.points} />
               ) : (
                 <Skeleton className="h-64 w-full" />
@@ -302,7 +301,7 @@ function Actions({ d }: { d: Duel }) {
       <div className="p-5 flex flex-col gap-3">
         {body}
         {tx.busy && <p className="text-[13px] text-ink-2" aria-live="polite">{stepCopy[tx.step]}</p>}
-        {tx.error && <Notice tone="error">{tx.error}</Notice>}
+        {tx.error && d.status !== "SETTLED" && <Notice tone="error">{tx.error}</Notice>}
         {tx.step === "done" && tx.hash && (
           <Notice>
             Confirmed. <a href={explorerTx(tx.hash)} target="_blank" rel="noreferrer" className="text-ink">View transaction</a>
@@ -348,10 +347,10 @@ function Actions({ d }: { d: Duel }) {
         "Flag down: ready to settle",
         <>
           <p className="text-[14px] text-ink-2 leading-relaxed">
-            {keeper.data?.keeper.enabled
+            {keeper.data?.keeper.enabled && keeper.data.keeper.autoSettle
               ? "The clock has run out. The keeper bot settles within about 20 seconds, or anyone can settle it now."
-              : "The clock has run out. No keeper bot is running on this server, so someone has to settle it: either player, or anyone else. It costs only gas."}{" "}
-            The contract reads the end prices itself and pays out.
+              : "The clock has run out. Nothing settles on its own: either player settles it, and it costs only gas."}{" "}
+            Prices are held at the bell, so the result is the same whenever it is settled. The contract reads them and pays out.
           </p>
           <SettlePreview d={d} />
           {prices.data?.joinable === false && <Notice tone="warn">Feeds are stale. Settlement waits for fresh prices.</Notice>}
