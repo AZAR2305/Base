@@ -39,15 +39,15 @@ Browser ──> Vercel (frontend/, Next.js) ──REST──> Render (backend/, 
    | `KEEPER_PRIVATE_KEY` | **secret**: the relayer/keeper key (needs Base Sepolia ETH for gas) |
    | `REGISTRY_OWNER_KEY` | **secret**: the contract owner key (only for `set-limits` / `seed:registry`; can be left unset) |
    | `ADMIN_API_TOKEN` | **secret**: any long random string |
-   | `RELAY_SOURCE` | `nav` (or `market` for live-moving demo duels) |
-   | `RELAYER_POLL_MS` | `60000` (`10000` with `RELAY_SOURCE=market`) |
+   | `RELAY_SOURCE` | `market` for short demo duels (live prices onchain, so results match the live race); `nav` relays only Coinbase NAV, which rarely moves within minutes, so short duels end in draws |
+   | `RELAYER_POLL_MS` | `10000` with `RELAY_SOURCE=market`, `60000` with `nav` |
    | `KEEPER_POLL_MS` | `20000` |
    | `KEEPER_CANCEL_EXPIRED` | `true` |
    | `RELAY_MAX_DEVIATION_BPS` | `2500` |
    | `PRICE_CACHE_MS` | `8000` |
    | `INDEXER_POLL_MS` | `15000` |
    | `LOG_CHUNK_SIZE` | `2000` |
-   | `HISTORY_SAMPLE_MS` | `30000` |
+   | `HISTORY_SAMPLE_MS` | `5000` (how often a running duel's onchain return is sampled for its chart) |
 
    Don't set `PORT`: Render provides it and the server reads it.
 

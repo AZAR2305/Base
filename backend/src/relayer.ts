@@ -19,7 +19,8 @@ import { fetchAllTokens, type TokenRecord } from './coinbase.js';
 import { getAssets, type Asset } from './prices.js';
 import { navRelayFeedAbi } from './abi/index.js';
 import { revertName } from './keeper.js';
-import { freshQuote, watch, watchedSymbols } from './quotes.js';
+import { freshQuote, watch } from './quotes.js';
+import { listDuels } from './duels.js';
 
 let running = false;
 let lastRunAt = 0;
@@ -28,11 +29,16 @@ let posts = 0;
 let feedCount = 0;
 let disabledReason: string | null = null;
 const rejected = new Map<string, string>();
+const lastPostAt = new Map<string, number>();
 
-async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint, market?: number): Promise<void> {
+/** Market mode: an idle feed is refreshed only after this much drift, and at most this often. */
+const IDLE_MIN_MOVE_BPS = 5;
+const IDLE_MIN_INTERVAL_MS = 60_000;
+
+async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint, market?: number, minMoveBps = 0): Promise<boolean> {
   // Market mode (testnet demo): the live market price of the underlying, stamped at the current block.
   const navPrice = market ?? rec.nav_price;
-  if (typeof navPrice !== 'number' || !(navPrice > 0)) return;
+  if (typeof navPrice !== 'number' || !(navPrice > 0)) return false;
 
   const targetAnswer = BigInt(Math.round(navPrice * 1e8));
   const targetMult = parseUnits(String(rec.multiplier ?? 1), 18);
@@ -47,13 +53,18 @@ async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint, market
     publicClient.readContract({ address: asset.feed, abi: navRelayFeedAbi, functionName: 'multiplier' }),
   ]);
   const valuesChanged = answer !== targetAnswer || mult !== targetMult;
-  if (!valuesChanged && updatedAt >= apiTs) return; // already current
+  if (!valuesChanged && updatedAt >= apiTs) return false; // already current
+  // Market mode: skip moves too small to matter, so idle feeds don't burn gas on every tick.
+  if (market && minMoveBps > 0 && mult === targetMult && answer > 0n) {
+    const moveBps = Math.abs(Number(targetAnswer - answer) / Number(answer)) * 10_000;
+    if (moveBps < minMoveBps) return false;
+  }
 
   // Timestamps must strictly increase and can't be in the future. If only the multiplier moved
   // without a new NAV print, advance by one second past the last round.
   let ts = apiTs > updatedAt ? apiTs : updatedAt + 1n;
   if (ts > chainNow) ts = chainNow;
-  if (ts <= updatedAt) return;
+  if (ts <= updatedAt) return false;
 
   try {
     const { request } = await publicClient.simulateContract({
@@ -66,12 +77,14 @@ async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint, market
     const hash: Hash = await walletClient!.writeContract(request);
     await publicClient.waitForTransactionReceipt({ hash, timeout: 90_000 });
     posts++;
+    lastPostAt.set(asset.symbol, Date.now());
     rejected.delete(asset.symbol);
     console.log(
       `[relayer] ${asset.symbol} ${market ? 'market' : 'NAV'} ${Number(answer) / 1e8} -> ${navPrice}` +
         (mult !== targetMult ? `, multiplier -> ${rec.multiplier ?? 1}` : '') +
         ` @ ${new Date(Number(ts) * 1000).toISOString()} ${txUrl(hash)}`,
     );
+    return true;
   } catch (err) {
     const name = revertName(err) ?? (err as Error).message.split('\n')[0];
     if (rejected.get(asset.symbol) !== name) {
@@ -82,6 +95,7 @@ async function relayOne(asset: Asset, rec: TokenRecord, chainNow: bigint, market
       console.error(`[relayer] ${asset.symbol} post rejected: ${name}${hint}`);
     }
     rejected.set(asset.symbol, name);
+    return false;
   }
 }
 
@@ -97,27 +111,40 @@ async function tick(): Promise<void> {
     const byAddress = new Map(tokens.map((t) => [t.contract_address.toLowerCase(), t]));
     const relayed = assets.filter((a) => a.relayed);
     feedCount = relayed.length;
-    if (config.relaySource === 'market') {
-      // Every listed stock stays on live prices, so a challenger's picks are already live when they
-      // join and the start snapshot never mixes stale NAV with market prices.
-      watch(relayed.map((a) => a.symbol));
-    }
-    const watched = new Set(config.relaySource === 'market' ? watchedSymbols() : []);
-    for (const asset of relayed) {
-      const rec = byAddress.get(asset.token.toLowerCase());
-      if (!rec) {
-        console.warn(`[relayer] ${asset.symbol} (${asset.token}) not in the Coinbase catalog`);
-        continue;
+    if (config.relaySource !== 'market') {
+      for (const asset of relayed) {
+        const rec = byAddress.get(asset.token.toLowerCase());
+        if (!rec) {
+          console.warn(`[relayer] ${asset.symbol} (${asset.token}) not in the Coinbase catalog`);
+          continue;
+        }
+        await relayOne(asset, rec, block.timestamp);
       }
-      // Market mode posts live prices only for stocks in duels someone is watching; the rest keep NAV.
-      let market = watched.has(asset.symbol) ? freshQuote(asset.symbol)?.price : undefined;
-      // A market price far from NAV means the ticker isn't the same security (e.g. SNDK): keep NAV.
-      if (market && rec.nav_price && Math.abs(market / rec.nav_price - 1) > 0.2) market = undefined;
-      // In market mode a stale-quote or unwatched feed keeps its last price rather than snapping back to NAV.
-      if (config.relaySource === 'market' && market === undefined && watched.has(asset.symbol) && freshQuote(asset.symbol)) {
-        // mismatched ticker: fall through and relay NAV as usual
-      } else if (config.relaySource === 'market' && market === undefined) continue;
-      await relayOne(asset, rec, block.timestamp, market);
+    } else {
+      // Market mode (testnet). Keep every listed stock's quote warm so its feed never drifts far from the
+      // market (a challenger's start prices are then fair), and track the stocks of running duels closely,
+      // so the onchain result follows the race the duel page shows.
+      watch(relayed.map((a) => a.symbol));
+      const active = await listDuels({ status: 'ACTIVE', limit: 50 }).catch(() => ({ items: [] as { creatorIndex: { symbol: string }[]; opponentIndex: { symbol: string }[] }[] }));
+      const hot = new Set(active.items.flatMap((d) => [...d.creatorIndex, ...d.opponentIndex].map((l) => l.symbol)));
+      // Running duels first, so their prices are posted with the least delay.
+      const order = [...relayed].sort((x, y) => Number(hot.has(y.symbol)) - Number(hot.has(x.symbol)));
+      for (const asset of order) {
+        const rec = byAddress.get(asset.token.toLowerCase());
+        if (!rec) continue;
+        let market = freshQuote(asset.symbol)?.price;
+        // A market price far from NAV means the ticker isn't the same security (e.g. SNDK): keep relaying NAV.
+        if (market && rec.nav_price && Math.abs(market / rec.nav_price - 1) > 0.2) market = undefined;
+        if (market === undefined) {
+          if (freshQuote(asset.symbol)) await relayOne(asset, rec, block.timestamp);
+          continue;
+        }
+        if (hot.has(asset.symbol)) {
+          await relayOne(asset, rec, block.timestamp, market);
+        } else if (Date.now() - (lastPostAt.get(asset.symbol) ?? 0) >= IDLE_MIN_INTERVAL_MS) {
+          await relayOne(asset, rec, block.timestamp, market, IDLE_MIN_MOVE_BPS);
+        }
+      }
     }
     lastError = null;
   } catch (err) {
