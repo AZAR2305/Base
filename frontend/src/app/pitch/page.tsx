@@ -77,7 +77,9 @@ function Punch({ children }: { children: ReactNode }) {
 function Title() {
   return (
     <div className="flex flex-col justify-center min-h-[70vh]">
-      <h1 className="wide text-[64px] sm:text-[110px] lg:text-[140px] leading-[0.9] font-bold tracking-[-0.04em] flex flex-wrap lg:flex-nowrap items-center gap-5 sm:gap-7 lg:whitespace-nowrap">
+      <p className="wide text-[28px] sm:text-[44px] font-bold tracking-[-0.02em] leading-none">Build. Clash. Win.</p>
+
+      <h1 className="mt-6 sm:mt-8 wide text-[64px] sm:text-[110px] lg:text-[140px] leading-[0.9] font-bold tracking-[-0.04em] flex flex-wrap lg:flex-nowrap items-center gap-5 sm:gap-7 lg:whitespace-nowrap">
         <span aria-hidden className="flex shrink-0">
           <span className="w-10 h-10 sm:w-16 sm:h-16 border-[3px] border-ink bg-paper" />
           <span className="w-10 h-10 sm:w-16 sm:h-16 border-[3px] border-ink border-l-0 bg-ink" />
@@ -85,11 +87,7 @@ function Title() {
         Index Clash
       </h1>
 
-      <p className="mt-8 sm:mt-10 wide text-[28px] sm:text-[44px] font-bold tracking-[-0.02em] leading-none">
-        Build. Clash. Win.
-      </p>
-
-      <p className="mt-6 text-[18px] sm:text-[24px] text-ink-2 leading-snug max-w-[46ch]">
+      <p className="mt-8 sm:mt-10 text-[18px] sm:text-[24px] text-ink-2 leading-snug max-w-[46ch]">
         Head-to-head stock index duels on Base: build a basket of real tokenized stocks, stake USDC, and the better index takes
         the pot.
       </p>
