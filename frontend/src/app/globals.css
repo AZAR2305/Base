@@ -203,3 +203,42 @@ textarea {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Basket weight slider: ink fill up to the value, square thumb, 44px-tall hit area around a 4px track. */
+.weight-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.weight-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--rule) var(--fill));
+}
+.weight-slider::-moz-range-track {
+  height: 4px;
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--rule) var(--fill));
+}
+.weight-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  transition: transform 120ms ease-out;
+}
+.weight-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+.weight-slider:active::-webkit-slider-thumb { transform: scale(1.15); background: var(--ink); }
+.weight-slider:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .weight-slider::-webkit-slider-thumb { transition: none; }
+}

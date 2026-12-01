@@ -149,10 +149,9 @@ export default function BasketBuilder({ value, onChange }: { value: Pick[]; onCh
           </p>
         ) : (
           <ol className="mt-4 border-t border-rule">
-            {[...value]
-              .sort((a, b) => b.weightBps - a.weightBps)
-              .map((p, i) => (
-                <li key={p.symbol} className="grid grid-cols-[20px_auto_1fr_auto_auto] items-center gap-3 py-2.5 border-b border-rule">
+            {/* Pick order, not weight order: re-sorting while a slider is dragged would move the row away from the pointer. */}
+            {value.map((p, i) => (
+                <li key={p.symbol} className="grid grid-cols-[20px_auto_1fr_auto_auto] items-center gap-x-3 gap-y-1.5 pt-2.5 pb-3 border-b border-rule">
                   <span className="text-[13px] text-ink-3 tabular-nums">{i + 1}</span>
                   <AssetLogo symbol={p.symbol} src={logoOf(p.symbol)} size={22} />
                   <span className="text-[15px] font-medium">{p.symbol}</span>
@@ -186,6 +185,18 @@ export default function BasketBuilder({ value, onChange }: { value: Pick[]; onCh
                   >
                     <X size={16} />
                   </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={p.weightBps / 100}
+                    onChange={(e) => setWeight(p.symbol, Number(e.target.value))}
+                    aria-label={`${p.symbol} weight slider`}
+                    aria-valuetext={`${p.weightBps / 100}%`}
+                    className="weight-slider col-start-2 col-end-5 w-full"
+                    style={{ ["--fill" as string]: `${p.weightBps / 100}%` }}
+                  />
                 </li>
               ))}
           </ol>
