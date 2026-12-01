@@ -75,30 +75,34 @@ function Punch({ children }: { children: ReactNode }) {
 // ---------------------------------------------------------------- slides
 
 function Title() {
-  const built = ["Base", "Coinbase tokenized stocks", "Chainlink NAV", "Circle USDC"];
   return (
-    <div className="flex flex-col justify-center min-h-[64vh]">
-      <span className="self-start px-4 py-2 bg-ink text-paper text-[13px] sm:text-[15px] font-bold uppercase leading-tight">
-        Base Stocks Maxxing Season 2026
-        <br />
-        Programmable Stock Markets
-      </span>
-      <p className="mt-12 text-[22px] sm:text-[34px] font-semibold tracking-[-0.02em]">&ldquo;BUILD. CLASH. WIN.&rdquo;</p>
-      <h1 className="wide text-[72px] sm:text-[132px] leading-[0.88] font-bold tracking-[-0.035em] flex items-center gap-5">
+    <div className="flex flex-col justify-center min-h-[70vh]">
+      <h1 className="wide text-[64px] sm:text-[110px] lg:text-[140px] leading-[0.9] font-bold tracking-[-0.04em] flex flex-wrap lg:flex-nowrap items-center gap-5 sm:gap-7 lg:whitespace-nowrap">
         <span aria-hidden className="flex shrink-0">
-          <span className="w-9 h-9 sm:w-14 sm:h-14 border-2 border-ink bg-paper" />
-          <span className="w-9 h-9 sm:w-14 sm:h-14 border-2 border-ink border-l-0 bg-ink" />
+          <span className="w-10 h-10 sm:w-16 sm:h-16 border-[3px] border-ink bg-paper" />
+          <span className="w-10 h-10 sm:w-16 sm:h-16 border-[3px] border-ink border-l-0 bg-ink" />
         </span>
         Index Clash
       </h1>
-      <div className="mt-12 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-[15px] text-ink-2 mr-1">Built on</span>
-        {built.map((b, i) => (
-          <span key={b} className="inline-flex items-center gap-3">
-            {i > 0 && <span className="text-ink-3">×</span>}
-            <span className="px-3 py-1.5 border border-ink bg-paper text-[15px] font-semibold">{b}</span>
-          </span>
-        ))}
+
+      <p className="mt-8 sm:mt-10 wide text-[28px] sm:text-[44px] font-bold tracking-[-0.02em] leading-none">
+        Build. Clash. Win.
+      </p>
+
+      <p className="mt-6 text-[18px] sm:text-[24px] text-ink-2 leading-snug max-w-[46ch]">
+        Head-to-head stock index duels on Base: build a basket of real tokenized stocks, stake USDC, and the better index takes
+        the pot.
+      </p>
+
+      <div className="mt-14 sm:mt-16 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <span className="text-[18px] sm:text-[22px] text-ink-2">Built on</span>
+        <span className="px-5 py-2.5 bg-ink text-paper text-[22px] sm:text-[30px] font-bold tracking-[-0.01em]">Base</span>
+        <span className="text-[22px] sm:text-[28px] text-ink-3" aria-hidden>
+          ×
+        </span>
+        <span className="px-5 py-2.5 border-2 border-ink bg-paper text-[22px] sm:text-[30px] font-bold tracking-[-0.01em]">
+          Coinbase tokenized stocks
+        </span>
       </div>
     </div>
   );
